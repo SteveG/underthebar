@@ -154,7 +154,14 @@ def do_login():
         session_data["expires_at"] = expiry_timestamp
         with open(utb_folder+"/session.json", 'w') as file:
             json.dump(session_data,file)
-        
+
+        #download profile pic
+        imageurl = tokens["profile_pic"]
+        response = requests.get(imageurl, stream=True)
+        if response.status_code == 200:
+            with open(utb_folder+"/user_"+user_id+"/profileimage", 'wb') as out_file:
+                shutil.copyfileobj(response.raw, out_file)
+
 
         #print(tokens)
         print("Access token acquired!")
