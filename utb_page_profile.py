@@ -1112,6 +1112,11 @@ class Profile(QWidget):
 		self.feed_last_index = 0
 		self.feedList.clear()
 		self.squad_list = None
+		if os.path.exists(self.user_folder+"/squad.json"):	
+			with open(self.user_folder+"/squad.json", 'r') as file:
+				self.squad_list = json.load(file)
+		else:
+			self.squad_list = {"data":[]}
 		self.feed_load_button()
 		#self.feed_load_button()
 		#self.feed_load_button()
