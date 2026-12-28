@@ -118,7 +118,7 @@ def temp_login(old_access_token, old_refresh_token):
 # Temporary work around method of logging in - this will check firefox cookies and take the firefox hevy session
 # Returns True if all successful
 #	
-import browsercookie
+#import browsercookie
 import urllib.parse
 def cookie_login():
 	cj = browsercookie.firefox()

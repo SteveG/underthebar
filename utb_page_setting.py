@@ -25,7 +25,7 @@ from PySide6.QtCore import Slot, Signal, QObject, QThreadPool, QRunnable
 
 import hevy_api	
 import hevy_public_api
-import strava_api
+#import strava_api
 import utb_prs
 import requests
 
