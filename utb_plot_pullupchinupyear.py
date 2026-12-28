@@ -26,6 +26,7 @@ def generate_options_pullupchinupyear():
 		return 403
 	user_folder = utb_folder + "/user_" + session_data["user-id"]	
 	workouts_folder = user_folder + "/workouts"
+	exercises_folder = user_folder + "/exercises"
 	
 	exercises_to_plot = ["Chin Up",
 		"Chin Up (Weighted)",
@@ -104,15 +105,15 @@ def generate_plot_pullupchinupyear(year, width, height):
 	plot_year = int(year)
 	#plot_year = 2021
 	plot_year_start = dt.datetime(plot_year,1,1,0,0,0)
-	plot_year_start_timestamp = plot_year_start.replace(tzinfo=dt.timezone.utc).timestamp()
+	plot_year_start_timestamp = plot_year_start.replace(tzinfo=dt.timezone.utc)#.timestamp()
 	plot_year_end = dt.datetime(plot_year,12,31,23,59,59)
-	plot_year_end_timestamp = plot_year_end.replace(tzinfo=dt.timezone.utc).timestamp()
+	plot_year_end_timestamp = plot_year_end.replace(tzinfo=dt.timezone.utc)#.timestamp()
 
 	plot_prev_year = plot_year - 1 # override this to specify a year
 	plot_prev_year_start = dt.datetime(plot_prev_year,1,1,0,0,0)
-	plot_prev_year_start_timestamp = plot_prev_year_start.replace(tzinfo=dt.timezone.utc).timestamp()
+	plot_prev_year_start_timestamp = plot_prev_year_start.replace(tzinfo=dt.timezone.utc)#.timestamp()
 	plot_prev_year_end = dt.datetime(plot_prev_year,12,31,23,59,59)
-	plot_prev_year_end_timestamp = plot_prev_year_end.replace(tzinfo=dt.timezone.utc).timestamp()
+	plot_prev_year_end_timestamp = plot_prev_year_end.replace(tzinfo=dt.timezone.utc)#.timestamp()
 
 
 	# Find each workout json file	
@@ -183,13 +184,14 @@ def generate_plot_pullupchinupyear(year, width, height):
 	count_reps = 0
 	count_prev_reps = 0
 	for workout_key in sorted(exercise_to_track_data.keys()):
-		if workout_key >= plot_year_start_timestamp and workout_key <= plot_year_end_timestamp:
+		print(workout_key, str(plot_year_start_timestamp),str(plot_year_end_timestamp))
+		if workout_key >= str(plot_year_start_timestamp) and workout_key <= str(plot_year_end_timestamp):
 			count_reps += exercise_to_track_data[workout_key]
 			repcount_data.append(count_reps)
 			repcount_dates.append(workout_key)
 			barchart_dates.append(workout_key)
 			barchart_data.append(exercise_to_track_data[workout_key])
-		elif workout_key >= plot_prev_year_start_timestamp and workout_key <= plot_prev_year_end_timestamp:
+		elif workout_key >= str(plot_prev_year_start_timestamp) and workout_key <= str(plot_prev_year_end_timestamp):
 			count_prev_reps += exercise_to_track_data[workout_key]
 			repcount_prev_data.append(count_prev_reps)
 			repcount_prev_dates.append(workout_key)
@@ -199,11 +201,15 @@ def generate_plot_pullupchinupyear(year, width, height):
 
 
 	#Create dates for each series x axis
-	x_repcount = [dt.datetime.fromtimestamp(d, dt.timezone.utc).date() for d in repcount_dates]
-	x_barchart = [dt.datetime.fromtimestamp(d, dt.timezone.utc).date() for d in barchart_dates]
+	#x_repcount = [dt.datetime.fromtimestamp(d, dt.timezone.utc).date() for d in repcount_dates]
+	x_repcount = [dt.datetime.fromisoformat(d).astimezone().date() for d in repcount_dates]
+	#x_barchart = [dt.datetime.fromtimestamp(d, dt.timezone.utc).date() for d in barchart_dates]
+	x_barchart = [dt.datetime.fromisoformat(d).astimezone().date() for d in barchart_dates]
 
-	x_prev_repcount = [(dt.datetime.fromtimestamp(d, dt.timezone.utc)+relativedelta(years=1)).date() for d in repcount_prev_dates]
-	x_prev_barchart = [(dt.datetime.fromtimestamp(d, dt.timezone.utc)+relativedelta(years=1)).date() for d in barchart_prev_dates]
+	#x_prev_repcount = [(dt.datetime.fromtimestamp(d, dt.timezone.utc)+relativedelta(years=1)).date() for d in repcount_prev_dates]
+	x_prev_repcount = [(dt.datetime.fromisoformat(d).astimezone()+relativedelta(years=1)).date() for d in repcount_prev_dates]
+	#x_prev_barchart = [(dt.datetime.fromtimestamp(d, dt.timezone.utc)+relativedelta(years=1)).date() for d in barchart_prev_dates]
+	x_prev_barchart = [(dt.datetime.fromisoformat(d).astimezone()+relativedelta(years=1)).date() for d in barchart_prev_dates]
 
 
 	#Create plot

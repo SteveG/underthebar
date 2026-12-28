@@ -37,6 +37,7 @@ def generate_options_bodypart_sets():
 		return 403
 	user_folder = utb_folder + "/user_" + session_data["user-id"]	
 	workouts_folder = user_folder + "/workouts"
+	exercises_folder = user_folder + "/exercises"
 	
 	# Find each workout json file	
 	user_files = []	
@@ -64,11 +65,23 @@ def generate_options_bodypart_sets():
 	existsweekprop = os.path.exists(filenameweekprop)
 	exercises_available["--All-- (weekly prop)"] = existsweekprop
 	
+	# For public API exercise info is stored separately so need to load that the first time each exercise is touched
+	exercises_loaded = {}
+	
 	for user_file in user_files:
 		f = open(workouts_folder+"/"+user_file)
 		workout_data = json.load(f)
 		
 		for set_group in workout_data['exercises']:
+
+			# public API exercise access
+			exercise_id = set_group["exercise_template_id"]
+			if exercise_id not in exercises_loaded.keys():
+				with open(exercises_folder+"/exercise_"+exercise_id+".json", encoding="utf-8") as f: exercises_loaded[exercise_id] = json.load(f)
+			set_group["exercise_type"] = exercises_loaded[exercise_id]["type"]
+			set_group["muscle_group"] = exercises_loaded[exercise_id]["primary_muscle_group"]
+			set_group["other_muscles"] = exercises_loaded[exercise_id]["secondary_muscle_groups"]
+
 			if 1: #set_group["exercise_type"] == "weight_reps" or set_group["exercise_type"] == "reps_only" or set_group["exercise_type"] == "bodyweight_reps" or set_group["exercise_type"] == "distance_duration" or set_group["exercise_type"] == "duration":
 				#exercises_available[set_group["title"]] = set_group["exercise_template_id"]
 				
@@ -128,6 +141,7 @@ def generate_plot_bodypart_sets(the_exercise, width, height):
 		return 403
 	user_folder = utb_folder + "/user_" + session_data["user-id"]	
 	workouts_folder = user_folder + "/workouts"
+	exercises_folder = user_folder + "/exercises"
 
 	their_user_id = session_data["user-id"]
 	
@@ -165,6 +179,9 @@ def generate_plot_bodypart_sets(the_exercise, width, height):
 			if timelimit and workout_date < cal_start_date:
 				break
 	print(len(user_files),"user data files to process")
+	
+	# For public API exercise info is stored separately so need to load that the first time each exercise is touched
+	exercises_loaded = {}
 
 
 	# Process each workout file to get each relevant exercise work out and set group
@@ -180,6 +197,16 @@ def generate_plot_bodypart_sets(the_exercise, width, height):
 		
 		relevant_set_groups = []
 		for set_group in workout_data['exercises']:
+
+			# public API exercise access
+			exercise_id = set_group["exercise_template_id"]
+			if exercise_id not in exercises_loaded.keys():
+				with open(exercises_folder+"/exercise_"+exercise_id+".json", encoding="utf-8") as f: exercises_loaded[exercise_id] = json.load(f)
+			set_group["exercise_type"] = exercises_loaded[exercise_id]["type"]
+			set_group["muscle_group"] = exercises_loaded[exercise_id]["primary_muscle_group"]
+			set_group["other_muscles"] = exercises_loaded[exercise_id]["secondary_muscle_groups"]
+
+
 			if set_group["muscle_group"] == the_exercise:
 				relevant_set_groups.append(set_group)
 			elif the_exercise in set_group["other_muscles"] or the_exercise[0:7]=="--All--":
@@ -224,7 +251,8 @@ def generate_plot_bodypart_sets(the_exercise, width, height):
 		
 		
 		# week totals
-		workout_week = dt.datetime.fromtimestamp(workout_date, dt.timezone.utc)
+		#workout_week = dt.datetime.fromtimestamp(workout_date, dt.timezone.utc)
+		workout_week = dt.datetime.fromisoformat(workout_date).astimezone()
 		workout_week = (workout_week - dt.timedelta(days=(workout_week.isoweekday()%7))).date()
 		if workout_week in exercise_to_track_data_month.keys():
 			exercise_to_track_data_month[workout_week] += repcount
@@ -287,8 +315,10 @@ def generate_plot_bodypart_sets(the_exercise, width, height):
 		
 		
 	#Create dates for each series x axis
-	x_repcount = [dt.datetime.fromtimestamp(d, dt.timezone.utc).date() for d in repcount_dates]
-	x_barchart = [dt.datetime.fromtimestamp(d, dt.timezone.utc).date() for d in barchart_dates]
+	#x_repcount = [dt.datetime.fromtimestamp(d, dt.timezone.utc).date() for d in repcount_dates]
+	x_repcount = [dt.datetime.fromisoformat(d).astimezone().date() for d in repcount_dates]
+	#x_barchart = [dt.datetime.fromtimestamp(d, dt.timezone.utc).date() for d in barchart_dates]
+	x_barchart = [dt.datetime.fromisoformat(d).astimezone().date() for d in barchart_dates]
 
 
 	#Create plot

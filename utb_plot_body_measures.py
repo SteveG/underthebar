@@ -14,6 +14,7 @@ import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
 # this import is to make pyinstaller import matplotlib properly...
 import matplotlib
+import re
 matplotlib.use("svg")
 
 
@@ -30,24 +31,39 @@ def generate_options_body_measures():
 	else:
 		return 403
 	user_folder = utb_folder + "/user_" + session_data["user-id"]	
-	
-	measures_file = user_folder + "/body_measurements.json"
-	exists = os.path.exists(measures_file)
-	if not exists:
-		return 404
-	
-	f = open(measures_file)
-	measures_data = json.load(f)
+
+	# Public API Bodyweight Data:
 	measures_available = {}
-	for measure_group in measures_data["data"]:
-		#print(measure_group["date"])
-		for measure_key in measure_group.keys():
-			#print(measure_key,measure_group[measure_key])
-			if (measure_key not in ["date","username","id","created_at"]) and measure_group[measure_key] != None:
-				filename = user_folder+'/plot_bodymeasures_'+measure_key+'.svg'
-				exists = os.path.exists(filename)
-				measures_available[measure_key] = exists
+	for bodymeasurefile in sorted(os.listdir(user_folder+"/body_measurements"), reverse=True):
+		match_body_file = re.search('bodymeasure'+'_(....-..-..).json',bodymeasurefile)
+		if match_body_file:
+			with open(user_folder+"/body_measurements/"+bodymeasurefile, 'r') as file:
+				raw_data = json.load(file)
+
+				for measure_key in raw_data.keys():
+					if (measure_key not in ["id", "date","created_at"]) and raw_data[measure_key] != None:
+						filename = user_folder+'/plot_bodymeasures_'+measure_key+'.svg'
+						exists = os.path.exists(filename)
+						measures_available[measure_key] = exists
+
 	
+#	measures_file = user_folder + "/body_measurements.json"
+#	exists = os.path.exists(measures_file)
+#	if not exists:
+#		return 404
+	
+#	f = open(measures_file)
+#	measures_data = json.load(f)
+#	measures_available = {}
+#	for measure_group in measures_data["data"]:
+#		#print(measure_group["date"])
+#		for measure_key in measure_group.keys():
+#			#print(measure_key,measure_group[measure_key])
+#			if (measure_key not in ["date","username","id","created_at"]) and measure_group[measure_key] != None:
+#				filename = user_folder+'/plot_bodymeasures_'+measure_key+'.svg'
+#				exists = os.path.exists(filename)
+#				measures_available[measure_key] = exists
+#	
 	return measures_available
 	
 
@@ -61,23 +77,41 @@ def generate_plot_body_measures(the_measure, width, height):
 	else:
 		return 403
 	user_folder = utb_folder + "/user_" + session_data["user-id"]	
-	
-	measures_file = user_folder + "/body_measurements.json"
-	exists = os.path.exists(measures_file)
-	if not exists:
-		return 404
-	
-	f = open(measures_file)
-	measures_data = json.load(f)
+
+
+
+	# Public API Bodyweight Data:
 	measure_track_data = []
 	measure_track_dates = []
-	for measure_group in measures_data["data"]:
-		the_data = measure_group[the_measure]
-		the_date = measure_group["date"]
-		
-		if the_data != None:
-			measure_track_data.append(the_data)
-			measure_track_dates.append(the_date)
+	for bodymeasurefile in sorted(os.listdir(user_folder+"/body_measurements"), reverse=True):
+		match_body_file = re.search('bodymeasure'+'_(....-..-..).json',bodymeasurefile)
+		if match_body_file:
+			with open(user_folder+"/body_measurements/"+bodymeasurefile, 'r') as file:
+				raw_data = json.load(file)
+
+				if the_measure in raw_data.keys():
+					measure_track_data.append(raw_data[the_measure])
+					measure_track_dates.append(raw_data["date"])
+
+
+
+	
+#	measures_file = user_folder + "/body_measurements.json"
+#	exists = os.path.exists(measures_file)
+#	if not exists:
+#		return 404
+	
+#	f = open(measures_file)
+#	measures_data = json.load(f)
+#	measure_track_data = []
+#	measure_track_dates = []
+#	for measure_group in measures_data["data"]:
+#		the_data = measure_group[the_measure]
+#		the_date = measure_group["date"]
+#		
+#		if the_data != None:
+#			measure_track_data.append(the_data)
+#			measure_track_dates.append(the_date)
 		
 
 
@@ -140,29 +174,51 @@ def generate_bodyweight_small():
 	else:
 		return 403
 	user_folder = utb_folder + "/user_" + session_data["user-id"]	
-	
-	measures_file = user_folder + "/body_measurements.json"
-	exists = os.path.exists(measures_file)
-	if not exists:
-		return 404
-	
-	f = open(measures_file)
-	measures_data = json.load(f)
+
+
+
+	# Public API Bodyweight Data:
 	measure_track_data = []
 	measure_track_dates = []
-	
 	counter = 0
-	# just graph the last 20 points
-	for measure_group in reversed(measures_data["data"]):
-		counter +=1
-		if counter> 20:
+	for bodymeasurefile in sorted(os.listdir(user_folder+"/body_measurements"), reverse=True):
+		match_body_file = re.search('bodymeasure'+'_(....-..-..).json',bodymeasurefile)
+		if match_body_file:
+			with open(user_folder+"/body_measurements/"+bodymeasurefile, 'r') as file:
+				raw_data = json.load(file)
+
+				if the_measure in raw_data.keys():
+					measure_track_data.append(raw_data[the_measure])
+					measure_track_dates.append(raw_data["date"])
+					counter +=1
+		if counter > 20:
 			break
-		the_data = measure_group[the_measure]
-		the_date = measure_group["date"]
-		
-		if the_data != None:
-			measure_track_data.append(the_data)
-			measure_track_dates.append(the_date)
+
+
+
+	
+#	measures_file = user_folder + "/body_measurements.json"
+#	exists = os.path.exists(measures_file)
+#	if not exists:
+#		return 404
+#	
+#	f = open(measures_file)
+#	measures_data = json.load(f)
+#	measure_track_data = []
+#	measure_track_dates = []
+#	
+#	counter = 0
+#	# just graph the last 20 points
+#	for measure_group in reversed(measures_data["data"]):
+#		counter +=1
+#		if counter> 20:
+#			break
+#		the_data = measure_group[the_measure]
+#		the_date = measure_group["date"]
+#		
+#		if the_data != None:
+#			measure_track_data.append(the_data)
+#			measure_track_dates.append(the_date)
 		
 
 

@@ -36,6 +36,7 @@ def generate_options_cumulative_distance():
 		return 403
 	user_folder = utb_folder + "/user_" + session_data["user-id"]	
 	workouts_folder = user_folder + "/workouts"
+	exercises_folder = user_folder + "/exercises"
 	
 	# Find each workout json file	
 	user_files = []	
@@ -50,12 +51,22 @@ def generate_options_cumulative_distance():
 			
 	print(len(user_files),"user data files to process")
 	
+	# For public API exercise info is stored separately so need to load that the first time each exercise is touched
+	exercises_loaded = {}
+	
 	exercises_available = {}
 	for user_file in user_files:
 		f = open(workouts_folder+"/"+user_file)
 		workout_data = json.load(f)
 		
 		for set_group in workout_data['exercises']:
+
+			# public API exercise access
+			exercise_id = set_group["exercise_template_id"]
+			if exercise_id not in exercises_loaded.keys():
+				with open(exercises_folder+"/exercise_"+exercise_id+".json", encoding="utf-8") as f: exercises_loaded[exercise_id] = json.load(f)
+			set_group["exercise_type"] = exercises_loaded[exercise_id]["type"]
+
 			if set_group["exercise_type"] == "distance_duration":
 				#exercises_available[set_group["title"]] = set_group["exercise_template_id"]
 				
@@ -205,8 +216,9 @@ def generate_plot_cumulative_distance(the_exercise, width, height):
 
 		if monthly:
 			# month totals
-			workout_month = dt.datetime.fromtimestamp(workout_date, dt.timezone.utc)
-			workout_month = workout_month.astimezone()
+			#workout_month = dt.datetime.fromtimestamp(workout_date, dt.timezone.utc)
+			#workout_month = workout_month.astimezone()
+			workout_month = dt.datetime.fromisoformat(workout_date).astimezone()
 			workout_month = workout_month.replace(day=1).date()
 			if workout_month in exercise_to_track_data_month.keys():
 				exercise_to_track_data_month[workout_month] += repcount
@@ -218,8 +230,9 @@ def generate_plot_cumulative_distance(the_exercise, width, height):
 		if weekly:
 			# month totals
 			# week totals
-			workout_week = dt.datetime.fromtimestamp(workout_date, dt.timezone.utc)
-			workout_week = workout_week.astimezone()
+			#workout_week = dt.datetime.fromtimestamp(workout_date, dt.timezone.utc)
+			#workout_week = workout_week.astimezone()
+			workout_week = dt.datetime.fromisoformat(workout_date).astimezone()
 			workout_week = (workout_week - dt.timedelta(days=(workout_week.isoweekday()%7))).date()
 			if workout_week in exercise_to_track_data_month.keys():
 				exercise_to_track_data_month[workout_week] += repcount
@@ -253,8 +266,10 @@ def generate_plot_cumulative_distance(the_exercise, width, height):
 
 
 	#Create dates for each series x axis
-	x_repcount = [dt.datetime.fromtimestamp(d, dt.timezone.utc).date() for d in repcount_dates]
-	x_barchart = [dt.datetime.fromtimestamp(d, dt.timezone.utc).date() for d in barchart_dates]
+	#x_repcount = [dt.datetime.fromtimestamp(d, dt.timezone.utc).date() for d in repcount_dates]
+	x_repcount = [dt.datetime.fromisoformat(d).astimezone().date() for d in repcount_dates]
+	#x_barchart = [dt.datetime.fromtimestamp(d, dt.timezone.utc).date() for d in barchart_dates]
+	x_barchart = [dt.datetime.fromisoformat(d).astimezone().date() for d in barchart_dates]
 
 
 	#Create plot

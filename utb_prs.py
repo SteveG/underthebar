@@ -26,6 +26,7 @@ def do_the_thing():
 		return 403
 	user_folder = utb_folder + "/user_" + session_data["user-id"]	
 	workouts_folder = user_folder + "/workouts"
+	exercises_folder = user_folder + "/exercises"
 
 	their_user_id = session_data["user-id"]
 
@@ -40,15 +41,18 @@ def do_the_thing():
 			#print("Found workout file for:",workout_date,workout_id,", in file",userfile)
 			user_files.append(userfile)
 	print(len(user_files),"user data files to process")
+	
+	# For public API exercise info is stored separately so need to load that the first time each exercise is touched
+	exercises_loaded = {}
 
 
 	
 	
 	# Find each exercise available
 	exercises_available = {}
-	year_ago = dt.datetime.now().replace(year = dt.datetime.now().year - 1,hour=0,minute=0,second=0).timestamp()
-	start_of_year = dt.datetime.now().replace(month=1,day=1,hour=0,minute=0,second=0).timestamp()
-	start_of_last_year = dt.datetime.now().replace(year = dt.datetime.now().year - 1,month=1,day=1,hour=0,minute=0,second=0).timestamp()
+	#year_ago = dt.datetime.now().replace(year = dt.datetime.now().year - 1,hour=0,minute=0,second=0).timestamp()
+	start_of_year = str(dt.datetime.now().replace(month=1,day=1,hour=0,minute=0,second=0))#.timestamp()
+	#start_of_last_year = dt.datetime.now().replace(year = dt.datetime.now().year - 1,month=1,day=1,hour=0,minute=0,second=0).timestamp()
 	print("start of year", start_of_year)
 	for user_file in user_files:
 		f = open(workouts_folder+"/"+user_file)
@@ -56,6 +60,14 @@ def do_the_thing():
 		workout_date = workout_data['start_time']
 		
 		for set_group in workout_data['exercises']:
+
+			# public API exercise access
+			exercise_id = set_group["exercise_template_id"]
+			if exercise_id not in exercises_loaded.keys():
+				with open(exercises_folder+"/exercise_"+exercise_id+".json", encoding="utf-8") as f: exercises_loaded[exercise_id] = json.load(f)
+			set_group["exercise_type"] = exercises_loaded[exercise_id]["type"]
+
+
 			if set_group["title"] not in exercises_available.keys():
 				exercises_available[set_group["title"]] = {"template_id":set_group["exercise_template_id"], "exercise_type":set_group["exercise_type"]}
 			
@@ -112,7 +124,8 @@ def do_the_thing():
 						exercises_available[set_group["title"]]["best_duration_this_year"] = duration_seconds
 						exercises_available[set_group["title"]]["best_duration_this_year_date"] = workout_date
 			else:
-				print("unhandled type:",set_group["exercise_type"])
+				#print("unhandled type:",set_group["exercise_type"])
+				pass
 			
 	print(len(exercises_available.keys()),"user exercises found")
 	#for exer in exercises_available.keys():

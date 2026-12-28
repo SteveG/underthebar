@@ -148,8 +148,9 @@ def generate_plot_workouts(the_exercise, width, height):
 		
 		if weekly:
 			# week totals
-			workout_week = dt.datetime.fromtimestamp(workout_date, dt.timezone.utc)
-			workout_week = workout_week.astimezone()
+			#workout_week = dt.datetime.fromtimestamp(workout_date, dt.timezone.utc)
+			#workout_week = workout_week.astimezone()
+			workout_week = dt.datetime.fromisoformat(workout_date).astimezone()
 			workout_week = (workout_week - dt.timedelta(days=(workout_week.isoweekday()%7))).date()
 			if workout_week in exercise_to_track_data_month.keys():
 				exercise_to_track_data_month[workout_week] += repcount
@@ -159,8 +160,9 @@ def generate_plot_workouts(the_exercise, width, height):
 				exercise_to_track_data_month_secondary[workout_week] = repcount_secondary
 		else:	
 			# month totals
-			workout_month = dt.datetime.fromtimestamp(workout_date, dt.timezone.utc)
-			workout_month = workout_month.astimezone()
+			#workout_month = dt.datetime.fromtimestamp(workout_date, dt.timezone.utc)
+			#workout_month = workout_month.astimezone()
+			workout_month = dt.datetime.fromisoformat(workout_date).astimezone()
 			workout_month = workout_month.replace(day=1).date()
 			if workout_month in exercise_to_track_data_month.keys():
 				exercise_to_track_data_month[workout_month] += repcount
@@ -198,8 +200,10 @@ def generate_plot_workouts(the_exercise, width, height):
 
 
 	#Create dates for each series x axis
-	x_repcount = [dt.datetime.fromtimestamp(d, dt.timezone.utc).date() for d in repcount_dates]
-	x_barchart = [dt.datetime.fromtimestamp(d, dt.timezone.utc).date() for d in barchart_dates]
+	#x_repcount = [dt.datetime.fromtimestamp(d, dt.timezone.utc).date() for d in repcount_dates]
+	x_repcount = [dt.datetime.fromisoformat(d).astimezone().date() for d in repcount_dates]
+	#x_barchart = [dt.datetime.fromtimestamp(d, dt.timezone.utc).date() for d in barchart_dates]
+	x_barchart = [dt.datetime.fromisoformat(d).astimezone().date() for d in barchart_dates]
 
 
 	#Create plot

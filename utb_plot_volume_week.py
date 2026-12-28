@@ -34,6 +34,7 @@ def generate_options_volume_week(timelimit=False):
 		return 403
 	user_folder = utb_folder + "/user_" + session_data["user-id"]	
 	workouts_folder = user_folder + "/workouts"
+	exercises_folder = user_folder + "/exercises"
 	
 	# to include based on body weight where available. Add the specific exercises to this list
 	special_bodyweight = ["Chin Up (Weighted)",
@@ -78,12 +79,22 @@ def generate_options_volume_week(timelimit=False):
 		filename = user_folder+'/plot_volumeweekyear_all.svg'
 	exists = os.path.exists(filename)
 	exercises_available["--All--"] = exists
+
+	# For public API exercise info is stored separately so need to load that the first time each exercise is touched
+	exercises_loaded = {}
 	
 	for user_file in user_files:
 		f = open(workouts_folder+"/"+user_file)
 		workout_data = json.load(f)
 		
 		for set_group in workout_data['exercises']:
+
+			# public API exercise access
+			exercise_id = set_group["exercise_template_id"]
+			if exercise_id not in exercises_loaded.keys():
+				with open(exercises_folder+"/exercise_"+exercise_id+".json", encoding="utf-8") as f: exercises_loaded[exercise_id] = json.load(f)
+			set_group["exercise_type"] = exercises_loaded[exercise_id]["type"]
+
 			if set_group["exercise_type"] == "weight_reps" or set_group["title"] in special_bodyweight:
 			
 				filename = user_folder+'/plot_volumeweek_'+re.sub(r'\W+', '', set_group["title"])+'.svg'
@@ -116,6 +127,7 @@ def generate_plot_volume_week(the_exercise, width, height, timelimit=False):
 		return 403
 	user_folder = utb_folder + "/user_" + session_data["user-id"]	
 	workouts_folder = user_folder + "/workouts"
+	exercises_folder = user_folder + "/exercises"
 
 	their_user_id = session_data["user-id"]
 	
@@ -137,14 +149,26 @@ def generate_plot_volume_week(the_exercise, width, height, timelimit=False):
 		]
 	bodyweight_data = {}
 	bodyweight_dates = np.array([])
-	if os.path.exists(user_folder+"/body_measurements.json"):
-		with open(user_folder+"/body_measurements.json", 'r') as file:
-			raw_data = json.load(file)
-			for element in raw_data["data"]:
-				if "weight_kg" in element.keys():
-					bodyweight_data[int(element["date"].replace("-",""))] = element["weight_kg"]
-					bodyweight_dates = np.append(bodyweight_dates, int(element["date"].replace("-","")))
-	
+#	if os.path.exists(user_folder+"/body_measurements.json"):
+#		with open(user_folder+"/body_measurements.json", 'r') as file:
+#			raw_data = json.load(file)
+#			for element in raw_data["data"]:
+#				if "weight_kg" in element.keys():
+#					bodyweight_data[int(element["date"].replace("-",""))] = element["weight_kg"]
+#					bodyweight_dates = np.append(bodyweight_dates, int(element["date"].replace("-","")))
+	# Public API Bodyweight Data:
+	for bodymeasurefile in sorted(os.listdir(user_folder+"/body_measurements"), reverse=True):
+		match_body_file = re.search('bodymeasure'+'_(....-..-..).json',bodymeasurefile)
+		if match_body_file:
+			with open(user_folder+"/body_measurements/"+bodymeasurefile, 'r') as file:
+				raw_data = json.load(file)
+				if "weight_kg" in raw_data.keys():
+					bodyweight_data[int(raw_data["date"].replace("-",""))] = raw_data["weight_kg"]
+					bodyweight_dates = np.append(bodyweight_dates, int(raw_data["date"].replace("-","")))
+				
+
+	# For public API exercise info is stored separately so need to load that the first time each exercise is touched
+	exercises_loaded = {}
 	
 	
 	cal_start_date = None
@@ -182,6 +206,15 @@ def generate_plot_volume_week(the_exercise, width, height, timelimit=False):
 		
 		relevant_set_groups = []
 		for set_group in workout_data['exercises']:
+
+			# public API exercise access
+			exercise_id = set_group["exercise_template_id"]
+			if exercise_id not in exercises_loaded.keys():
+				with open(exercises_folder+"/exercise_"+exercise_id+".json", encoding="utf-8") as f: exercises_loaded[exercise_id] = json.load(f)
+			set_group["exercise_type"] = exercises_loaded[exercise_id]["type"]
+			set_group["equipment_category"] = exercises_loaded[exercise_id]["equipment"]
+			set_group["muscle_group"] = exercises_loaded[exercise_id]["primary_muscle_group"]
+
 			if set_group["title"] == the_exercise or (the_exercise=="--All--" and (set_group["exercise_type"] == "weight_reps" or set_group["title"] in special_bodyweight)):
 				relevant_set_groups.append(set_group)
 			
@@ -201,7 +234,9 @@ def generate_plot_volume_week(the_exercise, width, height, timelimit=False):
 		
 			add_bodyweight = 0
 			if set_group["title"] in special_bodyweight:
-				use_date = int(dt.datetime.fromtimestamp(workout_date, dt.timezone.utc).strftime("%Y%m%d"))
+				#use_date = int(dt.datetime.fromtimestamp(workout_date, dt.timezone.utc).strftime("%Y%m%d"))
+				use_date = int(dt.datetime.fromisoformat(workout_date).astimezone().strftime("%Y%m%d"))
+
 				prev_dates = bodyweight_dates[bodyweight_dates < use_date]
 				if len(prev_dates)>0:
 					add_bodyweight = bodyweight_data[int(prev_dates.max())]
@@ -219,8 +254,10 @@ def generate_plot_volume_week(the_exercise, width, height, timelimit=False):
 		exercise_to_track_data[workout_date]=repcount
 		
 		# week totals
-		workout_week = dt.datetime.fromtimestamp(workout_date, dt.timezone.utc)
-		workout_week = workout_week.astimezone()
+		#workout_week = dt.datetime.fromtimestamp(workout_date, dt.timezone.utc)
+		#workout_week = workout_week.astimezone()
+		workout_week = dt.datetime.fromisoformat(workout_date).astimezone()
+		
 		workout_week = (workout_week - dt.timedelta(days=(workout_week.isoweekday()%7))).date()
 		if workout_week in exercise_to_track_data_month.keys():
 			exercise_to_track_data_month[workout_week] += repcount
@@ -249,8 +286,10 @@ def generate_plot_volume_week(the_exercise, width, height, timelimit=False):
 		monthchart_data.append(exercise_to_track_data_month[month_key])
 
 	#Create dates for each series x axis
-	x_repcount = [dt.datetime.fromtimestamp(d, dt.timezone.utc).date() for d in repcount_dates]
-	x_barchart = [dt.datetime.fromtimestamp(d, dt.timezone.utc).date() for d in barchart_dates]
+	#x_repcount = [dt.datetime.fromtimestamp(d, dt.timezone.utc).date() for d in repcount_dates]
+	x_repcount = [dt.datetime.fromisoformat(d).astimezone().date() for d in repcount_dates]
+	#x_barchart = [dt.datetime.fromtimestamp(d, dt.timezone.utc).date() for d in barchart_dates]
+	x_barchart = [dt.datetime.fromisoformat(d).astimezone().date() for d in barchart_dates]
 
 	#Create plot
 	plt.style.use('dark_background') # Can just comment out this line if don't want dark style.

@@ -24,6 +24,7 @@ from PySide6.QtGui import QIcon, QPixmap, QPainter
 from PySide6.QtCore import Slot, Signal, QObject, QThreadPool, QRunnable
 
 import hevy_api	
+import hevy_public_api
 import strava_api
 import utb_prs
 import requests
@@ -81,7 +82,8 @@ class Setting(QWidget):
 		
 		
 		
-		self.apiCallable = ["account","body_measurements","user_preferences","user_subscription","workout_count",] #"set_personal_records",
+		#self.apiCallable = ["account","body_measurements","user_preferences","user_subscription","workout_count",] #"set_personal_records",
+		self.apiCallable = ["user_info","workout_count",]
 		self.apiCallable_dict = {}
 		self.apiCallable_button = []
 		self.apiCallable_stateLabel = []
@@ -110,7 +112,7 @@ class Setting(QWidget):
 			
 		workoutSyncLabel = QLabel("\nWorkout Synchronisation")
 		detailslayout.addWidget(workoutSyncLabel)
-		localWorkoutCount = len(os.listdir(user_folder+"/workouts"))
+		localWorkoutCount = len(os.listdir(user_folder+"/workouts"))-1
 		workoutsyncgrid = QGridLayout()
 		self.localworkoutsLabel = QLabel("Local Workouts: "+str(localWorkoutCount))
 		detailslayout.addWidget(self.localworkoutsLabel)#,0,0)
@@ -118,68 +120,131 @@ class Setting(QWidget):
 		detailslayout.addWidget(self.remoteworkoutsLabel)#,0,2)
 		
 		#Batch download
-		workouts_batch_label = QLabel("workouts_batch")
+		workouts_batch_label = QLabel("workouts")
 		workouts_batch_label.setFixedWidth(200)
 		workoutsyncgrid.addWidget(workouts_batch_label, 1,0)
 		self.workoutsyncbtn = QPushButton()
 		self.workoutsyncbtn.setIcon(self.loadIcon(self.script_folder+"/icons/cloud-arrow-down-solid.svg"))
 		self.workoutsyncbtn.setIconSize(QSize(24,24))
 		#self.workoutsyncbtn.clicked.connect(self.batch_button_pushed)
-		self.workoutsyncbtn.clicked.connect(lambda *args, x="workouts_batch": self.batch_button_pushed(x))
+		self.workoutsyncbtn.clicked.connect(lambda *args, x="workouts": self.batch_button_pushed(x))
 		workoutsyncgrid.addWidget(self.workoutsyncbtn,1,1)
-		self.workoutsyncstateLabel = QLabel("Use for bulk downloads")
+		self.workoutsyncstateLabel = QLabel("Use for bulk downloads, dumb download of all workouts")
 		self.workoutsyncstateLabel.setFixedWidth(200)
 		workoutsyncgrid.addWidget(self.workoutsyncstateLabel,1,2)
 		
 		#Workout Sync Batch download
-		workouts_sync_batch_label = QLabel("workouts_sync_batch")
+		workouts_sync_batch_label = QLabel("workout_events")
 		workouts_sync_batch_label.setFixedWidth(200)
 		workoutsyncgrid.addWidget(workouts_sync_batch_label, 2,0)
 		self.workoutsyncbatchbtn = QPushButton()
 		self.workoutsyncbatchbtn.setIcon(self.loadIcon(self.script_folder+"/icons/cloud-arrow-down-solid.svg"))
 		self.workoutsyncbatchbtn.setIconSize(QSize(24,24))
 		#self.workoutsyncbatchbtn.clicked.connect(self.batch_button_pushed)
-		self.workoutsyncbatchbtn.clicked.connect(lambda *args, x="workouts_sync_batch": self.batch_button_pushed(x))
+		self.workoutsyncbatchbtn.clicked.connect(lambda *args, x="workout_events": self.batch_button_pushed(x))
 		workoutsyncgrid.addWidget(self.workoutsyncbatchbtn,2,1)
-		self.workoutsyncbatchstateLabel = QLabel("Use for latest updates")
+		self.workoutsyncbatchstateLabel = QLabel("Use for latest updates to workouts")
 		self.workoutsyncbatchstateLabel.setFixedWidth(200)
 		workoutsyncgrid.addWidget(self.workoutsyncbatchstateLabel,2,2)
+
+
+		#Routines Batch download
+		routines_batch_label = QLabel("routines")
+		routines_batch_label.setFixedWidth(200)
+		workoutsyncgrid.addWidget(routines_batch_label, 3,0)
+		self.routinesyncbtn = QPushButton()
+		self.routinesyncbtn.setIcon(self.loadIcon(self.script_folder+"/icons/cloud-arrow-down-solid.svg"))
+		self.routinesyncbtn.setIconSize(QSize(24,24))
+		#self.workoutsyncbatchbtn.clicked.connect(self.batch_button_pushed)
+		self.routinesyncbtn.clicked.connect(lambda *args, x="routines": self.batch_button_pushed(x))
+		workoutsyncgrid.addWidget(self.routinesyncbtn,3,1)
+		self.routinesyncstateLabel = QLabel("Download all routines")
+		self.routinesyncstateLabel.setFixedWidth(200)
+		workoutsyncgrid.addWidget(self.routinesyncstateLabel,3,2)
 		
+		#Exercise Templates Batch download
+		exercises_batch_label = QLabel("exercise_templates")
+		exercises_batch_label.setFixedWidth(200)
+		workoutsyncgrid.addWidget(exercises_batch_label, 4,0)
+		self.exercisessyncbtn = QPushButton()
+		self.exercisessyncbtn.setIcon(self.loadIcon(self.script_folder+"/icons/cloud-arrow-down-solid.svg"))
+		self.exercisessyncbtn.setIconSize(QSize(24,24))
+		#self.workoutsyncbatchbtn.clicked.connect(self.batch_button_pushed)
+		self.exercisessyncbtn.clicked.connect(lambda *args, x="exercise_templates": self.batch_button_pushed(x))
+		workoutsyncgrid.addWidget(self.exercisessyncbtn,4,1)
+		self.exercisessyncstateLabel = QLabel("Download all exercise templates")
+		self.exercisessyncstateLabel.setFixedWidth(200)
+		workoutsyncgrid.addWidget(self.exercisessyncstateLabel,4,2)
+
+
+		#Body Measurements Batch download
+		bodymeasure_batch_label = QLabel("body_measurements")
+		bodymeasure_batch_label.setFixedWidth(200)
+		workoutsyncgrid.addWidget(bodymeasure_batch_label, 5,0)
+		self.bodymeasuresyncbtn = QPushButton()
+		self.bodymeasuresyncbtn.setIcon(self.loadIcon(self.script_folder+"/icons/cloud-arrow-down-solid.svg"))
+		self.bodymeasuresyncbtn.setIconSize(QSize(24,24))
+		#self.workoutsyncbatchbtn.clicked.connect(self.batch_button_pushed)
+		self.bodymeasuresyncbtn.clicked.connect(lambda *args, x="body_measurements": self.batch_button_pushed(x))
+		workoutsyncgrid.addWidget(self.bodymeasuresyncbtn,5,1)
+		self.bodymeasuresyncstateLabel = QLabel("Download all body measurements")
+		self.bodymeasuresyncstateLabel.setFixedWidth(200)
+		workoutsyncgrid.addWidget(self.bodymeasuresyncstateLabel,5,2)
+
+
+		#Body Measurements Batch download
+		bodymeasure1_batch_label = QLabel("body_measurements_1")
+		bodymeasure1_batch_label.setFixedWidth(200)
+		workoutsyncgrid.addWidget(bodymeasure1_batch_label, 6,0)
+		self.bodymeasure1syncbtn = QPushButton()
+		self.bodymeasure1syncbtn.setIcon(self.loadIcon(self.script_folder+"/icons/cloud-arrow-down-solid.svg"))
+		self.bodymeasure1syncbtn.setIconSize(QSize(24,24))
+		#self.workoutsyncbatchbtn.clicked.connect(self.batch_button_pushed)
+		self.bodymeasure1syncbtn.clicked.connect(lambda *args, x="body_measurements_1": self.batch_button_pushed(x))
+		workoutsyncgrid.addWidget(self.bodymeasure1syncbtn,6,1)
+		self.bodymeasure1syncstateLabel = QLabel("Download only last 10 body measurements")
+		self.bodymeasure1syncstateLabel.setFixedWidth(200)
+		workoutsyncgrid.addWidget(self.bodymeasure1syncstateLabel,6,2)
+
+
 		#Strava import
 		strava_import_label = QLabel("strava import")
 		strava_import_label.setFixedWidth(200)
-		workoutsyncgrid.addWidget(strava_import_label, 3,0)
+		workoutsyncgrid.addWidget(strava_import_label, 7,0)
 		self.stravaimportbtn = QPushButton()
 		self.stravaimportbtn.setIcon(self.loadIcon(self.script_folder+"/icons/cloud-arrow-down-solid.svg"))
 		self.stravaimportbtn.setIconSize(QSize(24,24))
 		#self.stravaimportbtn.clicked.connect(self.batch_button_pushed)
 		self.stravaimportbtn.clicked.connect(lambda *args, x="strava_import_batch": self.batch_button_pushed(x))
-		workoutsyncgrid.addWidget(self.stravaimportbtn,3,1)
+		workoutsyncgrid.addWidget(self.stravaimportbtn,7,1)
 		self.stravaimportstateLabel = QLabel("Import most recent run/walk/hike/ride")
 		self.stravaimportstateLabel.setFixedWidth(200)
-		workoutsyncgrid.addWidget(self.stravaimportstateLabel,3,2)
+		workoutsyncgrid.addWidget(self.stravaimportstateLabel,7,2)
+
+		self.stravaimportbtn.setEnabled(False)
+		self.stravaimportstateLabel.setText("Disabled, not possible with public API.")
 		
 		# Check version button
 		check_version_label = QLabel("check version")
 		check_version_label.setFixedWidth(200)
-		workoutsyncgrid.addWidget(check_version_label, 4,0)
+		workoutsyncgrid.addWidget(check_version_label, 8,0)
 		self.check_version_btn = QPushButton()
 		self.check_version_btn.setIcon(self.loadIcon(self.script_folder+"/icons/cloud-arrow-down-solid.svg"))
 		self.check_version_btn.setIconSize(QSize(24,24))
 		self.check_version_btn.clicked.connect(lambda *args, x="check_version": self.batch_button_pushed(x))
-		workoutsyncgrid.addWidget(self.check_version_btn,4,1)
+		workoutsyncgrid.addWidget(self.check_version_btn,8,1)
 		self.check_version_output_label = QLabel("Running: " + __version__ + "\nGithub Release: ")
 		self.check_version_output_label.setFixedWidth(200)
-		workoutsyncgrid.addWidget(self.check_version_output_label,4,2)
+		workoutsyncgrid.addWidget(self.check_version_output_label,8,2)
 		
 		
 		# Log out and quit button
 		log_out_label = QLabel("Logout and Quit")
 		log_out_label.setFixedWidth(200)
-		workoutsyncgrid.addWidget(log_out_label, 5,0)
+		workoutsyncgrid.addWidget(log_out_label, 9,0)
 		self.log_out_button = QPushButton("Logout\nand Quit")
 		self.log_out_button.clicked.connect(self.log_out_quit)
-		workoutsyncgrid.addWidget(self.log_out_button,5,1)
+		workoutsyncgrid.addWidget(self.log_out_button,9,1)
 		
 		detailslayout.addLayout(workoutsyncgrid)
 		#detailslayout.addStretch()
@@ -194,7 +259,7 @@ class Setting(QWidget):
 	
 	def log_out_quit(self):
 		print("Quitting...")
-		hevy_api.logout()
+		hevy_public_api.logout()
 		sys.exit()
 	
 	def update_button_pushed(self, button_id):
@@ -211,18 +276,38 @@ class Setting(QWidget):
 
 	def batch_button_pushed(self, name):
 		print("start batch download",name)
-		if name == "workouts_batch":
+		if name == "workouts":
 			self.workoutsyncbtn.setIcon(self.loadIcon(self.script_folder+"/icons/spinner-solid.svg"))
 			self.workoutsyncbtn.setIconSize(QSize(24,24))
 			self.workoutsyncbtn.setEnabled(False)
 			self.workoutsyncbatchbtn.setEnabled(False)
 			self.workoutsyncstateLabel.setText("updating...")
-		elif name == "workouts_sync_batch":
+		elif name == "workout_events":
 			self.workoutsyncbatchbtn.setIcon(self.loadIcon(self.script_folder+"/icons/spinner-solid.svg"))
 			self.workoutsyncbatchbtn.setIconSize(QSize(24,24))
 			self.workoutsyncbatchbtn.setEnabled(False)
 			self.workoutsyncbtn.setEnabled(False)
 			self.workoutsyncbatchstateLabel.setText("updating...")
+		elif name == "routines":
+			self.routinesyncbtn.setIcon(self.loadIcon(self.script_folder+"/icons/spinner-solid.svg"))
+			self.routinesyncbtn.setIconSize(QSize(24,24))
+			self.routinesyncbtn.setEnabled(False)
+			self.routinesyncstateLabel.setText("updating...")
+		elif name == "exercise_templates":
+			self.exercisessyncbtn.setIcon(self.loadIcon(self.script_folder+"/icons/spinner-solid.svg"))
+			self.exercisessyncbtn.setIconSize(QSize(24,24))
+			self.exercisessyncbtn.setEnabled(False)
+			self.exercisessyncstateLabel.setText("updating...")
+		elif name == "body_measurements":
+			self.bodymeasuresyncbtn.setIcon(self.loadIcon(self.script_folder+"/icons/spinner-solid.svg"))
+			self.bodymeasuresyncbtn.setIconSize(QSize(24,24))
+			self.bodymeasuresyncbtn.setEnabled(False)
+			self.bodymeasuresyncstateLabel.setText("updating...")
+		elif name == "body_measurements_1":
+			self.bodymeasure1syncbtn.setIcon(self.loadIcon(self.script_folder+"/icons/spinner-solid.svg"))
+			self.bodymeasure1syncbtn.setIconSize(QSize(24,24))
+			self.bodymeasure1syncbtn.setEnabled(False)
+			self.bodymeasure1syncstateLabel.setText("updating...")
 		elif name == "strava_import_batch":
 			self.stravaimportbtn.setIcon(self.loadIcon(self.script_folder+"/icons/spinner-solid.svg"))
 			self.stravaimportbtn.setIconSize(QSize(24,24))
@@ -268,17 +353,23 @@ class Setting(QWidget):
 		# modify the UI
 		print("task completed:", worker, return_code, has_more)
 		
-		localWorkoutCount = len(os.listdir(self.user_folder+"/workouts"))
+		localWorkoutCount = len(os.listdir(self.user_folder+"/workouts"))-1
 		self.localworkoutsLabel.setText("Local Workouts: "+str(localWorkoutCount))
 		
 		if has_more:
-			if worker == "workouts_batch":
+			if worker == "workouts":
 				self.workoutsyncstateLabel.setText("updating... more")
-			elif worker == "workouts_sync_batch":
+			elif worker == "workout_events":
 				self.workoutsyncbatchstateLabel.setText("updating... more")
+			elif worker == "routines":
+				self.routinesyncstateLabel.setText("updating... more")
+			elif worker == "exercise_templates":
+				self.exercisessyncstateLabel.setText("updating... more")
+			elif worker == "body_measurements":
+				self.bodymeasuresyncstateLabel.setText("updating... more")
 				
 		else:
-			if worker == "workouts_batch":
+			if worker == "workouts":
 				self.workoutsyncstateLabel.setText("updating PRs")
 				utb_prs.do_the_thing()
 				self.workoutsyncbtn.setIcon(self.loadIcon(self.script_folder+"/icons/cloud-arrow-down-solid.svg"))
@@ -286,7 +377,7 @@ class Setting(QWidget):
 				self.workoutsyncbtn.setEnabled(True)
 				self.workoutsyncbatchbtn.setEnabled(True)
 				self.workoutsyncstateLabel.setText("updated")
-			elif worker == "workouts_sync_batch":
+			elif worker == "workout_events":
 				self.workoutsyncbatchstateLabel.setText("updating PRs")
 				utb_prs.do_the_thing()
 				self.workoutsyncbatchbtn.setIcon(self.loadIcon(self.script_folder+"/icons/cloud-arrow-down-solid.svg"))
@@ -294,6 +385,26 @@ class Setting(QWidget):
 				self.workoutsyncbtn.setEnabled(True)
 				self.workoutsyncbatchbtn.setEnabled(True)
 				self.workoutsyncbatchstateLabel.setText("updated")
+			elif worker == "routines":
+				self.routinesyncbtn.setIcon(self.loadIcon(self.script_folder+"/icons/cloud-arrow-down-solid.svg"))
+				self.routinesyncbtn.setIconSize(QSize(24,24))
+				self.routinesyncbtn.setEnabled(True)
+				self.routinesyncstateLabel.setText("updated")
+			elif worker == "exercise_templates":
+				self.exercisessyncbtn.setIcon(self.loadIcon(self.script_folder+"/icons/cloud-arrow-down-solid.svg"))
+				self.exercisessyncbtn.setIconSize(QSize(24,24))
+				self.exercisessyncbtn.setEnabled(True)
+				self.exercisessyncstateLabel.setText("updated")
+			elif worker == "body_measurements":
+				self.bodymeasuresyncbtn.setIcon(self.loadIcon(self.script_folder+"/icons/cloud-arrow-down-solid.svg"))
+				self.bodymeasuresyncbtn.setIconSize(QSize(24,24))
+				self.bodymeasuresyncbtn.setEnabled(True)
+				self.bodymeasuresyncstateLabel.setText("updated")
+			elif worker == "body_measurements_1":
+				self.bodymeasure1syncbtn.setIcon(self.loadIcon(self.script_folder+"/icons/cloud-arrow-down-solid.svg"))
+				self.bodymeasure1syncbtn.setIconSize(QSize(24,24))
+				self.bodymeasure1syncbtn.setEnabled(True)
+				self.bodymeasure1syncstateLabel.setText("updated")
 			elif worker == "strava_import_batch":
 				self.stravaimportbtn.setIcon(self.loadIcon(self.script_folder+"/icons/cloud-arrow-down-solid.svg"))
 				self.stravaimportbtn.setIconSize(QSize(24,24))
@@ -347,7 +458,7 @@ class MyWorker(QRunnable):
 
 	def run(self):
 		#print(f"{self.name} api caller starting to run.")
-		status = hevy_api.update_generic(self.name)
+		status = hevy_public_api.update_generic(self.name)
 		#print(f"{self.name} api caller finishing up -> emit signal.")
 		self.emitter.done.emit(str(self.name),self.origId,status)
 		
@@ -364,13 +475,52 @@ class MyBatchWorker(QRunnable):
 	def run(self):
 		#print(f"{self.name} api caller starting to run.")
 		keepGoing = True
+		page = 1
 		while keepGoing:
 			status = (200, False)
 			try:
-				if self.name == "workouts_batch":
-					status = hevy_api.batch_download()
-				elif self.name == "workouts_sync_batch":
-					status = hevy_api.workouts_sync_batch()
+				if self.name == "workouts":
+					status = hevy_public_api.batch_download("workouts", page)
+					if status[1][0] < status[1][1]:
+						page += 1
+						status = (status[0], True)
+					else:
+						status = (status[0], False)
+				elif self.name == "workout_events":
+					status = hevy_public_api.batch_download("workout_events", page)
+					if status[1][0] < status[1][1]:
+						page += 1
+						status = (status[0], True)
+					else:
+						status = (status[0], False)
+				elif self.name == "routines":
+					status = hevy_public_api.batch_download("routines", page)
+					if status[1][0] < status[1][1]:
+						page += 1
+						status = (status[0], True)
+					else:
+						status = (status[0], False)
+				elif self.name == "exercise_templates":
+					status = hevy_public_api.batch_download("exercise_templates", page)
+					if status[1][0] < status[1][1]:
+						page += 1
+						status = (status[0], True)
+					else:
+						status = (status[0], False)
+				elif self.name == "body_measurements":
+					status = hevy_public_api.batch_download("body_measurements", page)
+					if status[1][0] < status[1][1]:
+						page += 1
+						status = (status[0], True)
+					else:
+						status = (status[0], False)
+				elif self.name == "body_measurements_1":
+					status = hevy_public_api.batch_download("body_measurements", page)
+					if status[1][0] < status[1][1]:
+						page += 1
+						status = (status[0], False)
+					else:
+						status = (status[0], False)
 				elif self.name == "strava_import_batch":
 					#status = hevy_api.workouts_sync_batch()
 					print("starting the thing")

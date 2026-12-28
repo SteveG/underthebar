@@ -196,6 +196,7 @@ class UTBPlotBodyPartRadar(QChartView):
 			return 403
 		user_folder = utb_folder + "/user_" + session_data["user-id"]	
 		workouts_folder = user_folder + "/workouts"
+		exercises_folder = user_folder + "/exercises"
 
 		their_user_id = session_data["user-id"]
 		
@@ -217,14 +218,21 @@ class UTBPlotBodyPartRadar(QChartView):
 			]
 		bodyweight_data = {}
 		bodyweight_dates = np.array([])
-		if os.path.exists(user_folder+"/body_measurements.json"):
-			with open(user_folder+"/body_measurements.json", 'r') as file:
-				raw_data = json.load(file)
-				for element in raw_data["data"]:
-					if "weight_kg" in element.keys():
-						bodyweight_data[int(element["date"].replace("-",""))] = element["weight_kg"]
-						bodyweight_dates = np.append(bodyweight_dates, int(element["date"].replace("-","")))
-		
+#		if os.path.exists(user_folder+"/body_measurements.json"):
+#			with open(user_folder+"/body_measurements.json", 'r') as file:
+#				raw_data = json.load(file)
+#				for element in raw_data["data"]:
+#					if "weight_kg" in element.keys():
+#						bodyweight_data[int(element["date"].replace("-",""))] = element["weight_kg"]
+#						bodyweight_dates = np.append(bodyweight_dates, int(element["date"].replace("-","")))
+		for bodymeasurefile in sorted(os.listdir(user_folder+"/body_measurements"), reverse=True):
+			match_body_file = re.search('bodymeasure'+'_(....-..-..).json',bodymeasurefile)
+			if match_body_file:
+				with open(user_folder+"/body_measurements/"+bodymeasurefile, 'r') as file:
+					raw_data = json.load(file)
+					if "weight_kg" in raw_data.keys():
+						bodyweight_data[int(raw_data["date"].replace("-",""))] = raw_data["weight_kg"]
+						bodyweight_dates = np.append(bodyweight_dates, int(raw_data["date"].replace("-","")))
 		
 		
 		
@@ -268,6 +276,9 @@ class UTBPlotBodyPartRadar(QChartView):
 		print(len(user_files),"user data files to process")
 
 
+		# For public API exercise info is stored separately so need to load that the first time each exercise is touched
+		exercises_loaded = {}
+
 		# Process each workout file to get each relevant exercise work out and set group
 		bodypart_reps = {}
 		bodypart_sets = {}
@@ -285,6 +296,16 @@ class UTBPlotBodyPartRadar(QChartView):
 			
 			relevant_set_groups = []
 			for set_group in workout_data['exercises']:
+
+				# public API exercise access
+				exercise_id = set_group["exercise_template_id"]
+				if exercise_id not in exercises_loaded.keys():
+					with open(exercises_folder+"/exercise_"+exercise_id+".json", encoding="utf-8") as f: exercises_loaded[exercise_id] = json.load(f)
+				set_group["exercise_type"] = exercises_loaded[exercise_id]["type"]
+				set_group["equipment_category"] = exercises_loaded[exercise_id]["equipment"]
+				set_group["muscle_group"] = exercises_loaded[exercise_id]["primary_muscle_group"]
+				set_group["other_muscles"] = exercises_loaded[exercise_id]["secondary_muscle_groups"]
+
 				#if set_group["muscle_group"] == the_exercise:
 				#	relevant_set_groups.append(set_group)
 				#elif the_exercise in set_group["other_muscles"] or the_exercise[0:7]=="--All--":
@@ -299,7 +320,8 @@ class UTBPlotBodyPartRadar(QChartView):
 						# If one of the special bodyweight exercises we want to use bodyweight added to weight lifted, e.g. chinups
 						add_bodyweight = 0
 						if set_group["title"] in special_bodyweight:
-							use_date = int(dt.datetime.fromtimestamp(workout_date, dt.timezone.utc).strftime("%Y%m%d"))
+							#use_date = int(dt.datetime.fromtimestamp(workout_date, dt.timezone.utc).strftime("%Y%m%d"))
+							use_date = int(dt.datetime.fromisoformat(workout_date).astimezone().strftime("%Y%m%d"))
 							prev_dates = bodyweight_dates[bodyweight_dates < use_date]
 							if len(prev_dates)>0:
 								add_bodyweight = bodyweight_data[int(prev_dates.max())]

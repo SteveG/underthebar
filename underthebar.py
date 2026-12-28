@@ -20,12 +20,14 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QStackedLayout,
     QWidget,
+    QMessageBox
 )
 from PySide6 import QtWidgets
 from PySide6 import QtCore
 from PySide6 import QtGui
 from PySide6 import QtSvgWidgets
 from PySide6.QtGui import QPalette, QColor, QIcon, QPixmap, QPainter
+import hevy_public_api
 from utb_page_profile import Profile
 #from utb_page_workout import Workout # This is a work in progress
 from utb_page_analysis import Analysis
@@ -122,6 +124,8 @@ class UnderTheBar(QMainWindow):
 		btn.pressed.connect(self.activate_racemode)
 		button_layout.addWidget(btn)
 		self.stacklayout.addWidget(RaceMode("orange"))
+		btn.setEnabled(False) # DISABLED AS NOT POSSIBLE WITH PUBLIC API
+		btn.setVisible(False)
 
 		btn = QPushButton()#("📈")
 		#btn.setStyleSheet("font-size: 40px;");
@@ -133,6 +137,8 @@ class UnderTheBar(QMainWindow):
 		btn.pressed.connect(self.activate_social)
 		button_layout.addWidget(btn)
 		self.stacklayout.addWidget(Social("brown"))
+		btn.setEnabled(False) # DISABLED AS NOT POSSIBLE WITH PUBLIC API
+		btn.setVisible(False)
 		
 		button_layout.addStretch()
 		
@@ -436,6 +442,7 @@ if __name__ == "__main__":
 		ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(myappid)
 	
 	app = QApplication(sys.argv)
+	app.setDesktopFileName("underthebar")
 	
 	sillytheme = True
 	
@@ -461,15 +468,15 @@ if __name__ == "__main__":
 	
 	
 	# Best new way of logging in
-	if not hevy_api.is_logged_in()[0]:
-		window = webview.create_window(
-			'You need to log in to Hevy', 'https://hevy.com/login', confirm_close=False, frameless=False, width=400, height=800
-		)
-		window.events.initialized += on_initialized
-		window.events.loaded += on_loaded
-		print("Starting webview")
-		webview.start()
-		print("Finished webview")
+	#if not hevy_api.is_logged_in()[0]:
+	#	window = webview.create_window(
+	#		'You need to log in to Hevy', 'https://hevy.com/login', confirm_close=False, frameless=False, width=400, height=800
+	#	)
+	#	window.events.initialized += on_initialized
+	#	window.events.loaded += on_loaded
+	#	print("Starting webview")
+	#	webview.start()
+	#	print("Finished webview")
 	
 	# # new way of logging in, uses QTWebEngine and is way to heavy for distributing
 	# if not hevy_api.is_logged_in()[0]:
@@ -486,30 +493,47 @@ if __name__ == "__main__":
 	# Check whether user is logged in now, if not do the old login window
 	session_data = {}
 	#if not os.path.exists(utb_folder+"/session.json"):	
-	if not hevy_api.is_logged_in()[0]:
-		login = Login()
-		if login.exec_() != QtWidgets.QDialog.Accepted:
-			#sys.exit()
-			with open(utb_folder+"/session.json", 'r') as file:
-				session_data = json.load(file)
-				# if "auth-token" not in session_data: #Hevy API update
-			if "access_token" not in session_data: #We'll allow the app to open at least, user might just be offline
-				sys.exit()
-	else:
-		with open(utb_folder+"/session.json", 'r') as file:
-			session_data = json.load(file)
-			# if "auth-token" not in session_data: #Hevy API update
-		if "access_token" not in session_data:
-			login = Login()
-			if login.exec_() != QtWidgets.QDialog.Accepted:
-				sys.exit()
+	#if not hevy_api.is_logged_in()[0]:
+	#	login = Login()
+	#	if login.exec_() != QtWidgets.QDialog.Accepted:
+	#		#sys.exit()
+	#		with open(utb_folder+"/session.json", 'r') as file:
+	#			session_data = json.load(file)
+	#			# if "auth-token" not in session_data: #Hevy API update
+	#		if "access_token" not in session_data: #We'll allow the app to open at least, user might just be offline
+	#			sys.exit()
+	#else:
+	#	with open(utb_folder+"/session.json", 'r') as file:
+	#		session_data = json.load(file)
+	#		# if "auth-token" not in session_data: #Hevy API update
+	#	if "access_token" not in session_data:
+	#		login = Login()
+	#		if login.exec_() != QtWidgets.QDialog.Accepted:
+	#			sys.exit()
+
+	logged_in = hevy_public_api.is_logged_in()[0]
+	print("Already logged in:",logged_in)
 
 
-	window = UnderTheBar(sillytheme)
-	#window.setFixedSize(800,600)
-	window.resize(1280,900)
-	window.show()
+	if not logged_in:
+		# Show a simple modal message box and wait for the user to click OK
+		reply = QMessageBox.information(
+			None,
+			"Notice",
+			"A browser should open, approve the permissions to proceed.",
+			QMessageBox.Ok | QMessageBox.Cancel,
+		)
+		if reply == QMessageBox.Ok:
+			hevy_public_api.do_login()
 
-	#hevy_api.hello()
+	logged_in = hevy_public_api.is_logged_in()[0]
+	print("Already logged in:",logged_in)
+	if logged_in:
+		window = UnderTheBar(sillytheme)
+		#window.setFixedSize(800,600)
+		window.resize(1280,900)
+		window.show()
 
-	app.exec_()
+		#hevy_api.hello()
+
+		app.exec_()

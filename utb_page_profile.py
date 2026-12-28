@@ -96,19 +96,24 @@ class Profile(QWidget):
 		workouts_folder = user_folder + "/workouts"	
 		self.workouts_folder = user_folder + "/workouts"
 		account_data = None
-		if os.path.exists(user_folder+"/account.json"):	
-			with open(user_folder+"/account.json", 'r') as file:
-				account_data = json.load(file)
-				if "full_name" not in account_data["data"]:
-					account_data["data"]["full_name"] = ""
+		if os.path.exists(user_folder+"/user_info.json"):	
+			with open(user_folder+"/user_info.json", 'r') as file:
+				account_data = json.load(file)["data"]
+				if "name" not in account_data["data"]:
+					account_data["data"]["name"] = ""
 				if "description" not in account_data["data"]:
-					account_data["data"]["description"] = ""
+					account_data["data"]["description"] = "NOT IN PUBLIC API\n\n"
+				self.weight_unit = account_data["data"]["weight_unit"]
+				self.distance_unit = account_data["data"]["distance_unit"]
 		else:
 			account_data = {"data":{"username":"Please download data.",
-				"full_name":"Please download data.",
-				"description":"Bottom left to download.\n\nThe gear icon.",
-				"follower_count": 0,
-				"following_count":0}}
+				"name":"Please download data.",
+				#"description":"Bottom left to download.\n\nThe gear icon.",
+				#"follower_count": 0,
+				#"following_count":0
+				}}
+			self.weight_unit = "kg"
+			self.distance_unit = "kilometers"
 		workoutcount_data = None
 		if os.path.exists(user_folder+"/workout_count.json"):	
 			with open(user_folder+"/workout_count.json", 'r') as file:
@@ -116,14 +121,14 @@ class Profile(QWidget):
 		else:
 			workoutcount_data = {"data": {"workout_count": 0}}
 		# here we are going to get the preferred units of the user
-		if os.path.exists(user_folder+"/user_preferences.json"):
-			with open(user_folder+"/user_preferences.json", 'r') as file:	
-				preference_data = json.load(file)
-			self.weight_unit = preference_data["data"]["weight_unit"]
-			self.distance_unit = preference_data["data"]["distance_unit"]
-			self.body_measurement_unit = preference_data["data"]["body_measurement_unit"]
-		else:
-			self.weight_unit = "kg"
+		#if os.path.exists(user_folder+"/user_preferences.json"):
+		#	with open(user_folder+"/user_preferences.json", 'r') as file:	
+		#		preference_data = json.load(file)
+		#	self.weight_unit = preference_data["data"]["weight_unit"]
+		#	self.distance_unit = preference_data["data"]["distance_unit"]
+		#	self.body_measurement_unit = preference_data["data"]["body_measurement_unit"]
+		#else:
+		#	self.weight_unit = "kg"
 		
 		
 		#pagelayout = QVBoxLayout()
@@ -148,29 +153,30 @@ class Profile(QWidget):
 		#detailslayout.addWidget(QLabel("Details"))
 		detailsgrid = QGridLayout()
 		detailsgrid.addWidget(QLabel("<b>User name:</b>"), 0,0)
-		self.usernameLabel = QLabel(account_data["data"]["username"])
+		self.usernameLabel = QLabel("<b>"+account_data["data"]["username"]+"</b>")
 		detailsgrid.addWidget(self.usernameLabel, 0,1)
 		detailsgrid.addWidget(QLabel("<b>Full name:</b>"), 1,0)
-		self.fullnameLabel = QLabel(account_data["data"]["full_name"])
+		self.fullnameLabel = QLabel("<b>"+account_data["data"]["name"]+"</b>")
 		detailsgrid.addWidget(self.fullnameLabel, 1,1)
-		detailsgrid.addWidget(QLabel("<b>Description:</b>"), 2,0, Qt.AlignTop)
-		self.detailLabel = QLabel(account_data["data"]["description"])
-		self.detailLabel.setWordWrap(True)
-		self.detailLabel.setFixedWidth(300)
-		detailsgrid.addWidget(self.detailLabel, 2,1)
-		detailsgrid.addWidget(QLabel("<b>Followers:</b>"), 3,0)
-		self.followersLabel = QLabel(str(account_data["data"]["follower_count"]))
-		detailsgrid.addWidget(self.followersLabel, 3,1)
-		detailsgrid.addWidget(QLabel("<b>Following:</b>"), 4,0)
-		self.followingLabel = QLabel(str(account_data["data"]["following_count"]))
-		detailsgrid.addWidget(self.followingLabel, 4,1)
+#		detailsgrid.addWidget(QLabel("<b>Description:</b>"), 2,0, Qt.AlignTop)
+#		self.detailLabel = QLabel(account_data["data"]["description"])
+#		self.detailLabel.setWordWrap(True)
+#		self.detailLabel.setFixedWidth(300)
+#		detailsgrid.addWidget(self.detailLabel, 2,1)
+#		detailsgrid.addWidget(QLabel("<b>Followers:</b>"), 3,0)
+		#self.followersLabel = QLabel(str(account_data["data"]["follower_count"]))
+#		self.followersLabel = QLabel(str("NOT IN PUBLIC API"))
+#		detailsgrid.addWidget(self.followersLabel, 3,1)
+#		detailsgrid.addWidget(QLabel("<b>Following:</b>"), 4,0)
+		#self.followingLabel = QLabel(str(account_data["data"]["following_count"]))
+#		self.followingLabel = QLabel(str("NOT IN PUBLIC API"))
+#		detailsgrid.addWidget(self.followingLabel, 4,1)
 		detailsgrid.addWidget(QLabel("<b>Workout count:</b>"), 5,0)
 		
-		localWorkoutCount = len(os.listdir(self.workouts_folder))
+		localWorkoutCount = len(os.listdir(self.workouts_folder))-1
 		self.workoutcountLabel = QLabel()#str(workoutcount_data["data"]["workout_count"]))
-		self.workoutcountLabel.setText("Remote:"+str(workoutcount_data["data"]["workout_count"])+"\tLocal:"+str(localWorkoutCount))
+		self.workoutcountLabel.setText("<b>"+"Remote:"+str(workoutcount_data["data"]["workout_count"])+"\tLocal:"+str(localWorkoutCount)+"</b>")
 		detailsgrid.addWidget(self.workoutcountLabel, 5,1)
-		
 		
 		
 		detailslayout.addLayout(detailsgrid)
@@ -393,7 +399,10 @@ class Profile(QWidget):
 		#bottomlayout.addStretch()
 		
 		self.layout().addLayout(bottomlayout)
-		
+
+		self.feedreloadbutton.setEnabled(False)
+		self.feedloadbutton.setEnabled(False)
+		self.feedList.addItem("Feed disabled, not in public API")
 		
 		self.squad_list = None
 		self.feed_last_index = 0
@@ -418,37 +427,46 @@ class Profile(QWidget):
 			workouts_folder = user_folder + "/workouts"	
 			self.workouts_folder = user_folder + "/workouts"
 			account_data = None
-			if os.path.exists(user_folder+"/account.json"):	
-				with open(user_folder+"/account.json", 'r') as file:
-					account_data = json.load(file)
-					if "full_name" not in account_data["data"]:
-						account_data["data"]["full_name"] = ""
+
+			if os.path.exists(user_folder+"/user_info.json"):	
+
+				with open(user_folder+"/user_info.json", 'r') as file:
+					account_data = json.load(file)["data"]
+					if "name" not in account_data["data"]:
+						account_data["data"]["name"] = ""
 					if "description" not in account_data["data"]:
-						account_data["data"]["description"] = ""
-				self.usernameLabel.setText(account_data["data"]["username"])
-				self.fullnameLabel.setText(account_data["data"]["full_name"])
-				self.detailLabel.setText(account_data["data"]["description"])
-				self.followersLabel.setText(str(account_data["data"]["follower_count"]))
-				self.followingLabel.setText(str(account_data["data"]["following_count"]))
+						account_data["data"]["description"] = "NOT IN PUBLIC API"
+					self.weight_unit = account_data["data"]["weight_unit"]
+					self.distance_unit = account_data["data"]["distance_unit"]
 			else:
-				self.usernameLabel.setText("Download account data")
+				account_data = {"data":{"username":"Please download data.",
+					"name":"Please download data.",
+					#"description":"Bottom left to download.\n\nThe gear icon.",
+					#"follower_count": 0,
+					#"following_count":0
+					}}
+				self.weight_unit = "kg"
+				self.distance_unit = "kilometers"
+
+			self.usernameLabel.setText("<b>"+account_data["data"]["username"]+"</b>")
+			self.fullnameLabel.setText("<b>"+account_data["data"]["name"]+"</b>")
 			workoutcount_data = None
 			if os.path.exists(user_folder+"/workout_count.json"):	
 				with open(user_folder+"/workout_count.json", 'r') as file:
 					workoutcount_data = json.load(file)
-				localWorkoutCount = len(os.listdir(self.workouts_folder))
-				self.workoutcountLabel.setText("Remote:"+str(workoutcount_data["data"]["workout_count"])+"\tLocal:"+str(localWorkoutCount))
+				localWorkoutCount = len(os.listdir(self.workouts_folder))-1
+				self.workoutcountLabel.setText("<b>"+"Remote:"+str(workoutcount_data["data"]["workout_count"])+"\tLocal:"+str(localWorkoutCount)+"</b>")
 			else:
-				self.workoutcountLabel.setText("Download workout count")
+				workoutcount_data = {"data": {"workout_count": 0}}
 			# here we are going to get the preferred units of the user
-			if os.path.exists(user_folder+"/user_preferences.json"):
-				with open(user_folder+"/user_preferences.json", 'r') as file:	
-					preference_data = json.load(file)
-				self.weight_unit = preference_data["data"]["weight_unit"]
-				self.distance_unit = preference_data["data"]["distance_unit"]
-				self.body_measurement_unit = preference_data["data"]["body_measurement_unit"]
-			else:
-				self.weight_unit = "kg"
+			#if os.path.exists(user_folder+"/user_preferences.json"):
+			#	with open(user_folder+"/user_preferences.json", 'r') as file:	
+			#		preference_data = json.load(file)
+			#	self.weight_unit = preference_data["data"]["weight_unit"]
+			#	self.distance_unit = preference_data["data"]["distance_unit"]
+			#	self.body_measurement_unit = preference_data["data"]["body_measurement_unit"]
+			#else:
+			#	self.weight_unit = "kg"
 			#self.workoutcountLabel.setText(str(workoutcount_data["data"]["workout_count"]))
 			
 			
@@ -485,8 +503,9 @@ class Profile(QWidget):
 				if match_workout:
 					with open(workouts_folder+"/"+file, 'r') as loadfile:
 						temp_data = json.load(loadfile)
-						workout_date = datetime.datetime.utcfromtimestamp(temp_data["start_time"])
-						workout_date = workout_date.replace(tzinfo=datetime.timezone.utc).astimezone()
+						#workout_date = datetime.datetime.utcfromtimestamp(temp_data["start_time"])
+						#workout_date = workout_date.replace(tzinfo=datetime.timezone.utc).astimezone()
+						workout_date = datetime.datetime.fromisoformat(temp_data["start_time"]).astimezone()
 						workout_date_string = workout_date.strftime("%Y-%m-%d")
 						relevant_workout_dates.append(workout_date_string)
 						
@@ -608,34 +627,59 @@ class Profile(QWidget):
 			    print("error loading bodyweight graph")
 			
 			# Body measurements
-			
-			if os.path.exists(user_folder+"/body_measurements.json"):	
-				with open(user_folder+"/body_measurements.json", 'r') as file:
-					
-					measure_data = json.load(file)["data"]
-					measure_data.reverse()
-					measure_string = "Body Measurements\n"
-					
-					for measure_set in measure_data:
-						measure_string += "\n"
-						measure_string += "    " + str("Date").replace("_"," ").title() +": "+ str(measure_set["date"]) + "\n        "
-						the_keys = list(measure_set.keys())
-						
-						for measurekey in the_keys:
-							if measure_set[measurekey] != None:
-								if measurekey == "weight_kg" and self.weight_unit=="lbs":
-									lb = round(measure_set[measurekey]*2.20462262,2)
-									if lb.is_integer():
-										lb = int(lb)
-									measure_string += "    " + "Weight Lb" +": "+ str(lb) + "\n        "
-								elif measurekey in ("user_id","id","date","created_at"):
-									None
-								else:
-									measure_string += "    " + measurekey.replace("_"," ").title() +": "+ str(measure_set[measurekey]) + "\n        "
-					self.measureList.addItem(measure_string)
-						#id_records[record["exercise_template_id"]] = [record["type"],record["record"]]
-			else:
-				self.measureList.addItem("\nDownload body measurements. \nBottom left gear icon.")
+
+			# Public API Bodyweight Data:
+			measure_string = "Body Measurements\n"
+			for bodymeasurefile in sorted(os.listdir(user_folder+"/body_measurements"), reverse=True):
+				match_body_file = re.search('bodymeasure'+'_(....-..-..).json',bodymeasurefile)
+				if match_body_file:
+					with open(user_folder+"/body_measurements/"+bodymeasurefile, 'r') as file:
+						raw_data = json.load(file)
+						if "weight_kg" in raw_data.keys():
+							measure_string += "\n"
+							measure_string += "    " + str("Date").replace("_"," ").title() +": "+ str(raw_data["date"]) + "\n        "
+							the_keys = list(raw_data.keys())
+							
+							for measurekey in the_keys:
+								if raw_data[measurekey] != None:
+									if measurekey == "weight_kg" and self.weight_unit=="lbs":
+										lb = round(raw_data[measurekey]*2.20462262,2)
+										if lb.is_integer():
+											lb = int(lb)
+										measure_string += "    " + "Weight Lb" +": "+ str(lb) + "\n        "
+									elif measurekey in ("user_id","id","date","created_at"):
+										None
+									else:
+										measure_string += "    " + measurekey.replace("_"," ").title() +": "+ str(raw_data[measurekey]) + "\n        "
+			self.measureList.addItem(measure_string)
+
+#			if os.path.exists(user_folder+"/body_measurements.json"):	
+#				with open(user_folder+"/body_measurements.json", 'r') as file:
+#					
+#					measure_data = json.load(file)["data"]
+#					measure_data.reverse()
+#					measure_string = "Body Measurements\n"
+#					
+#					for measure_set in measure_data:
+#						measure_string += "\n"
+#						measure_string += "    " + str("Date").replace("_"," ").title() +": "+ str(measure_set["date"]) + "\n        "
+#						the_keys = list(measure_set.keys())
+#						
+#						for measurekey in the_keys:
+#							if measure_set[measurekey] != None:
+#								if measurekey == "weight_kg" and self.weight_unit=="lbs":
+#									lb = round(measure_set[measurekey]*2.20462262,2)
+#									if lb.is_integer():
+#										lb = int(lb)
+#									measure_string += "    " + "Weight Lb" +": "+ str(lb) + "\n        "
+#								elif measurekey in ("user_id","id","date","created_at"):
+#									None
+#								else:
+#									measure_string += "    " + measurekey.replace("_"," ").title() +": "+ str(measure_set[measurekey]) + "\n        "
+#					self.measureList.addItem(measure_string)
+#						#id_records[record["exercise_template_id"]] = [record["type"],record["record"]]
+#			else:
+#				self.measureList.addItem("\nDownload body measurements. \nBottom left gear icon.")
 			
 			# populate PR list
 			self.recordList.clear()
@@ -654,10 +698,11 @@ class Profile(QWidget):
 					if match_workout:
 						with open(workouts_folder+"/"+file, 'r') as file:
 							temp_data = json.load(file)
-							workout_date = datetime.datetime.utcfromtimestamp(temp_data["start_time"])
-							workout_date = workout_date.replace(tzinfo=datetime.timezone.utc).astimezone(tz=None)
+							#workout_date = datetime.datetime.utcfromtimestamp(temp_data["start_time"])
+							#workout_date = workout_date.replace(tzinfo=datetime.timezone.utc).astimezone(tz=None)
+							workout_date = datetime.datetime.fromisoformat(temp_data["start_time"]).astimezone()
 							if counter < 20:
-								temp_index = temp_data["index"]
+								#temp_index = temp_data["index"]
 								#self.recordList.addItem(temp_data["name"]+"-"+workout_date.strftime("%a %b %-d, %Y, %-I%P"))
 								
 								self.workoutList_files.append(file)
@@ -819,10 +864,10 @@ class Profile(QWidget):
 									exercises[exercise] = basics[exercise]
 								else:
 									exercises[exercise] += basics[exercise]
-			like_count = exercises["like_count"]
-			del exercises["like_count"]
-			comment_count = exercises["comment_count"]
-			del exercises["comment_count"]
+#			like_count = exercises["like_count"]
+#			del exercises["like_count"]
+#			comment_count = exercises["comment_count"]
+#			del exercises["comment_count"]
 			sorted_exercises = dict(sorted(exercises.items(), key=lambda item: item[1], reverse=True))
 			
 			fancystring = "Month Summary: "+ the_date
@@ -830,7 +875,7 @@ class Profile(QWidget):
 			fancystring += "\n\n    Exercises: \n"
 			for s_ex in sorted_exercises.keys():
 				fancystring += "\n        "+s_ex+": "+str(sorted_exercises[s_ex]) + " sets"
-			fancystring += "\n\n    Social: " + str(like_count) + " prop(s), " + str(comment_count) + " comment(s)"
+#			fancystring += "\n\n    Social: " + str(like_count) + " prop(s), " + str(comment_count) + " comment(s)"
 			self.ownList.clear()
 			
 			#body picture stuff
@@ -879,29 +924,29 @@ class Profile(QWidget):
 					#print("\n\n"+fancystring)
 					
 					# Comments
-					item = QListWidgetItem()
-					internalWidget = QWidget()
-					internalLayout = QHBoxLayout()
-					commentbutton = StaticToggleButton()
-					commentbutton.setFixedWidth(25)
-					commentbutton.setFixedHeight(25)
-					commentbutton.setIcon(self.loadIcon(self.script_folder+"/icons/comment-solid-full.svg"))
-					commentbutton.setCheckable(True)
-					commentbutton.setChecked(False)
-					commentbutton.clicked.connect(lambda *args, x=temp_data["id"], y=commentbutton: self.comment_button(args, x, y))
-					internalLayout.addWidget(commentbutton)
-					commentcount = len(temp_data["comments"])
-					if commentcount > 0:
-						commentbutton.setChecked(True)
-					commentcounter = QLabel(str(commentcount))
-					internalLayout.addWidget(commentcounter)
-					
-					internalLayout.addStretch()
-					internalLayout.setContentsMargins(0,0,0,0)
-					internalWidget.setLayout(internalLayout)
-					
-					
-					the_comment_buttons.append(internalWidget)
+#					item = QListWidgetItem()
+#					internalWidget = QWidget()
+#					internalLayout = QHBoxLayout()
+#					commentbutton = StaticToggleButton()
+#					commentbutton.setFixedWidth(25)
+#					commentbutton.setFixedHeight(25)
+#					commentbutton.setIcon(self.loadIcon(self.script_folder+"/icons/comment-solid-full.svg"))
+#					commentbutton.setCheckable(True)
+#					commentbutton.setChecked(False)
+#					commentbutton.clicked.connect(lambda *args, x=temp_data["id"], y=commentbutton: self.comment_button(args, x, y))
+#					internalLayout.addWidget(commentbutton)
+#					commentcount = len(temp_data["comments"])
+#					if commentcount > 0:
+#						commentbutton.setChecked(True)
+#					commentcounter = QLabel(str(commentcount))
+#					internalLayout.addWidget(commentcounter)
+#					
+#					internalLayout.addStretch()
+#					internalLayout.setContentsMargins(0,0,0,0)
+#					internalWidget.setLayout(internalLayout)
+#					
+#					
+#					the_comment_buttons.append(internalWidget)
 					
 					
 					
@@ -941,10 +986,10 @@ class Profile(QWidget):
 				#self.ownList.addItem(the_comment_buttons[i])
 				
 				
-				item = QListWidgetItem()
-				item.setSizeHint(QSize(25,25))
-				self.ownList.addItem(item)
-				self.ownList.setItemWidget(item, the_comment_buttons[i])
+#				item = QListWidgetItem()
+#				item.setSizeHint(QSize(25,25))
+#				self.ownList.addItem(item)
+#				self.ownList.setItemWidget(item, the_comment_buttons[i])
 					
 	
 	def get_basic_workout_stats(self, workoutjson):
@@ -955,17 +1000,18 @@ class Profile(QWidget):
 				exercises[exercise["title"]] = len(exercise["sets"])
 			else:
 				exercises[exercise["title"]] += len(exercise["sets"])
-		exercises["like_count"] = workout["like_count"]
-		exercises["comment_count"] = workout["comment_count"]
+#		exercises["like_count"] = workout["like_count"]
+#		exercises["comment_count"] = workout["comment_count"]
 		return exercises
 	
 	# this is used when clicking on the calendar widget, text is shown for that workout day
 	def get_fancy_text(self, workoutjson):
 		workout = workoutjson
 		#fancystring = "\n"+workout["username"] + " - " + workout["name"]
-		fancystring = workout["name"]
-		workout_date = datetime.datetime.utcfromtimestamp(workout["start_time"])
-		workout_date = workout_date.replace(tzinfo=datetime.timezone.utc).astimezone(tz=None)
+		fancystring = workout["title"]
+		#workout_date = datetime.datetime.utcfromtimestamp(workout["start_time"])
+		#workout_date = workout_date.replace(tzinfo=datetime.timezone.utc).astimezone(tz=None)
+		workout_date = datetime.datetime.fromisoformat(workout["start_time"]).astimezone()
 		
 		import platform
 		if platform.system() == "Linux":
@@ -1040,18 +1086,18 @@ class Profile(QWidget):
 						h,m = divmod(m, 60) 
 						time_format = "{:02d}:{:02d}:{:02d}".format(h, m, s) 
 					fancystring += time_format+"\t"
-				if len(exercise_set["personalRecords"])>0:
-					fancystring += "*PR*"
+				#if len(exercise_set["personalRecords"])>0:
+				#	fancystring += "*PR*"
 		fancystring += "\n"
 		
-		fancystring += "\n     Social:  "+ str(workout["like_count"]) + " prop(s),  " + str(workout["comment_count"]) + " comment(s)\n"
-		for comment in workout["comments"]:
-			#print(comment)
-			#fancystring += "\n     "+comment["username"]+": " +comment["comment"]
-			stringlist = textwrap.wrap(comment["username"]+": " +comment["comment"], width=50,initial_indent="     " ,subsequent_indent="     ")
-			for substring in stringlist:
-				fancystring += "\n"+substring
-			fancystring += "\n"
+		#fancystring += "\n     Social:  "+ str(workout["like_count"]) + " prop(s),  " + str(workout["comment_count"]) + " comment(s)\n"
+		#for comment in workout["comments"]:
+		#	#print(comment)
+		#	#fancystring += "\n     "+comment["username"]+": " +comment["comment"]
+		#	stringlist = textwrap.wrap(comment["username"]+": " +comment["comment"], width=50,initial_indent="     " ,subsequent_indent="     ")
+		#	for substring in stringlist:
+		#		fancystring += "\n"+substring
+		#	fancystring += "\n"
 		
 		#fancystring += "\n"	
 		return fancystring
@@ -1060,7 +1106,18 @@ class Profile(QWidget):
 	def has_filtereditem(self, workoutjson, filteredItem):
 		exercises = []
 		bodyparts = []
+		exercises_loaded = {}
 		for exercise in workoutjson["exercises"]:
+
+			# public API exercise access
+			exercise_id = exercise["exercise_template_id"]
+			if exercise_id not in exercises_loaded.keys():
+				with open(self.user_folder+"/exercises/exercise_"+exercise_id+".json", encoding="utf-8") as f: exercises_loaded[exercise_id] = json.load(f)
+			exercise["exercise_type"] = exercises_loaded[exercise_id]["type"]
+			exercise["equipment_category"] = exercises_loaded[exercise_id]["equipment"]
+			exercise["muscle_group"] = exercises_loaded[exercise_id]["primary_muscle_group"]
+			exercise["other_muscles"] = exercises_loaded[exercise_id]["secondary_muscle_groups"]
+		
 			title = exercise["title"]
 			if title not in exercises:
 				exercises.append(title)
@@ -1075,23 +1132,45 @@ class Profile(QWidget):
 	
 	# this is used when clicking on the calendar widget, returns the primary, secondary bodyparts in a workout
 	def get_bodyparts(self, workoutjson):
-	    bodyparts = []
-	    other_bodyparts = []
-	    for exercise in workoutjson["exercises"]:
-	        bp = exercise["muscle_group"]
-	        if bp not in bodyparts:
-	            bodyparts.append(bp)
-	        for other_bp in exercise["other_muscles"]:
-	            if other_bp not in other_bodyparts:
-	                other_bodyparts.append(other_bp)
-	    #print(bodyparts)  
-	    return bodyparts, other_bodyparts
+		bodyparts = []
+		other_bodyparts = []
+		exercises_loaded = {}
+		for exercise in workoutjson["exercises"]:
+
+			# public API exercise access
+			exercise_id = exercise["exercise_template_id"]
+			if exercise_id not in exercises_loaded.keys():
+				with open(self.user_folder+"/exercises/exercise_"+exercise_id+".json", encoding="utf-8") as f: exercises_loaded[exercise_id] = json.load(f)
+			exercise["exercise_type"] = exercises_loaded[exercise_id]["type"]
+			exercise["equipment_category"] = exercises_loaded[exercise_id]["equipment"]
+			exercise["muscle_group"] = exercises_loaded[exercise_id]["primary_muscle_group"]
+			exercise["other_muscles"] = exercises_loaded[exercise_id]["secondary_muscle_groups"]
+		
+			bp = exercise["muscle_group"]
+			if bp not in bodyparts:
+				bodyparts.append(bp)
+			for other_bp in exercise["other_muscles"]:
+				if other_bp not in other_bodyparts:
+					other_bodyparts.append(other_bp)
+		#print(bodyparts)  
+		return bodyparts, other_bodyparts
 		
 	# this used for the filter combo box, returns the exercises and all bodyparts in a workout
 	def get_exercisesandbodyparts(self, workoutjson):
 		exercises = []
 		bodyparts = []
+		exercises_loaded = {}
 		for exercise in workoutjson["exercises"]:
+
+			# public API exercise access
+			exercise_id = exercise["exercise_template_id"]
+			if exercise_id not in exercises_loaded.keys():
+				with open(self.user_folder+"/exercises/exercise_"+exercise_id+".json", encoding="utf-8") as f: exercises_loaded[exercise_id] = json.load(f)
+			exercise["exercise_type"] = exercises_loaded[exercise_id]["type"]
+			exercise["equipment_category"] = exercises_loaded[exercise_id]["equipment"]
+			exercise["muscle_group"] = exercises_loaded[exercise_id]["primary_muscle_group"]
+			exercise["other_muscles"] = exercises_loaded[exercise_id]["secondary_muscle_groups"]
+
 			title = exercise["title"]
 			if title not in exercises:
 				exercises.append(title)

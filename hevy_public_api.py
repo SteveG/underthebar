@@ -15,11 +15,13 @@ from urllib.parse import urlparse, parse_qs
 from datetime import datetime, timedelta, timezone
 import time
 import re
+import sys
 
 class Server(socketserver.TCPServer):
 
     # Avoid "address already used" error when frequently restarting the script 
     allow_reuse_address = True
+    timeout = 60
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -82,6 +84,12 @@ def do_login():
     # The folder to access/store data files
     home_folder = str(Path.home())
     utb_folder = home_folder + "/.underthebar"
+
+    if not os.path.exists(utb_folder):
+        os.makedirs(utb_folder)
+        os.makedirs(utb_folder+"/temp")
+
+
     session_data = {}
     if os.path.exists(utb_folder+"/session.json"):  
         with open(utb_folder+"/session.json", 'r') as file:
@@ -121,6 +129,7 @@ def do_login():
                 print("Success getting Hevy code", hevy_auth_code)
             else:
                 print("Failed getting Hevy code")
+                sys.exit()
 
         get_token_refresh = True
     #sys.exit()
@@ -154,6 +163,14 @@ def do_login():
         session_data["expires_at"] = expiry_timestamp
         with open(utb_folder+"/session.json", 'w') as file:
             json.dump(session_data,file)
+
+        user_folder = utb_folder + "/user_"+user_id
+        if not os.path.exists(user_folder):
+            os.makedirs(user_folder)
+            os.makedirs(user_folder+"/workouts")
+            os.makedirs(user_folder+"/routines")
+            os.makedirs(user_folder+"/body_measurements")
+            os.makedirs(user_folder+"/exercise_templates")
 
         #download profile pic
         imageurl = tokens["profile_pic"]
@@ -359,7 +376,7 @@ def batch_download(data_request="workouts", page=1):
     hevy_headers={"Authorization":"Bearer "+auth_token}
 
     # Workouts subfolder
-    workouts_folder = user_folder + "/pubapi_workouts"
+    workouts_folder = user_folder + "/workouts"
     url = f"https://api.hevyapp.com/v1/workouts?page={page}&pageSize=10"
     
     # Create the folder if it doesn't exist
@@ -377,7 +394,7 @@ def batch_download(data_request="workouts", page=1):
                     json.dump({"timestamp": utc_now}, f, indent=4)
             pass #already setup that case as default
         case "workout_events":
-            workouts_folder = user_folder + "/pubapi_workouts"
+            workouts_folder = user_folder + "/workouts"
 
             if os.path.exists(workouts_folder+"/"+"UPDATED.json"):
                 # Get the last sync time from the folder
@@ -390,19 +407,29 @@ def batch_download(data_request="workouts", page=1):
             url = f"https://api.hevyapp.com/v1/workouts/events?page={page}&pageSize=10&since={timestamp}"
             
         case "routines":
-            workouts_folder = user_folder + "/pubapi_routines"
+            workouts_folder = user_folder + "/routines"
             url = f"https://api.hevyapp.com/v1/routines?page={page}&pageSize=10"
+
+            # Delete all the existing routines first
+            if page ==1:
+                folder = Path(workouts_folder)
+                for file in folder.glob("*.json"):
+                    if file.is_file():
+                        file.unlink()
+
         case "routine_folders":
-            workouts_folder = user_folder + "/pubapi_routine_folders"
+            workouts_folder = user_folder + "/routine_folders"
             url = f"https://api.hevyapp.com/v1/routine_folders?page={page}&pageSize=10"
         case "exercise_templates":
-            workouts_folder = user_folder + "/pubapi_exercises"
+            workouts_folder = user_folder + "/exercises"
             url = f"https://api.hevyapp.com/v1/exercise_templates?page={page}&pageSize=100"
         case "body_measurements":
-            workouts_folder = user_folder + "/pubapi_body_measurements"
+            workouts_folder = user_folder + "/body_measurements"
             url = f"https://api.hevyapp.com/v1/body_measurements?page={page}&pageSize=10"
     
- 
+    # Create the folder if it doesn't exist
+    if not os.path.exists(workouts_folder):
+        os.makedirs(workouts_folder)      
 
 	# Now finally do the request for workout files		
     s = requests.Session()	
@@ -412,13 +439,12 @@ def batch_download(data_request="workouts", page=1):
         data = r.json()
         print(" - - page:",data["page"])
         print(" - - page_count:",data["page_count"])
-        havesome = False
+        havesome = [data["page"], data["page_count"]]
         
         match data_request:
             case "workouts":
         
                 for new_workout in data["workouts"]:
-                    havesome = [data["page"], data["page_count"]]
                     
                     date_string = new_workout['start_time'][0:10]
                     workoutfilename=workouts_folder+"/"+"workout_"+date_string+"_"+str(new_workout['id'])+".json"
@@ -433,7 +459,6 @@ def batch_download(data_request="workouts", page=1):
             case "workout_events":
         
                 for event in data["events"]:
-                    havesome = [data["page"], data["page_count"]]
                     
                     if event["type"] == "updated":
                         new_workout = event["workout"]
@@ -456,11 +481,11 @@ def batch_download(data_request="workouts", page=1):
                             if match_workout:
                                 full_path = os.path.join(workouts_folder, file)
                                 # Create the folder if it doesn't exist
-                                if not os.path.exists(workouts_folder+"/deleted"):
-                                    os.makedirs(workouts_folder+"/deleted")   
-                                #os.remove(full_path)
-                                dest_path = os.path.join(workouts_folder+"/deleted", file)
-                                shutil.move(full_path, dest_path)
+                                #if not os.path.exists(workouts_folder+"/deleted"):
+                                #    os.makedirs(workouts_folder+"/deleted")   
+                                os.remove(full_path)
+                                #dest_path = os.path.join(workouts_folder+"/deleted", file)
+                                #shutil.move(full_path, dest_path)
                     else:
                         print("UNKNOWN workout_event")
                 
@@ -474,28 +499,28 @@ def batch_download(data_request="workouts", page=1):
                     
             case "routines":
                 for new_workout in data["routines"]:
-                    havesome = [data["page"], data["page_count"]]
+                
                     workoutfilename=workouts_folder+"/"+"routine_"+str(new_workout['id'])+".json"
                     with open(workoutfilename, 'w') as f:
                         json.dump(new_workout, f)
                     print(" - - new routine:","routine_"+str(new_workout['id'])+".json")
             case "routine_folders":
                 for new_workout in data["routine_folders"]:
-                    havesome = [data["page"], data["page_count"]]
+
                     workoutfilename=workouts_folder+"/"+"folder_"+str(new_workout['id'])+".json"
                     with open(workoutfilename, 'w') as f:
                         json.dump(new_workout, f)
                     print(" - - new routine folder:","folder_"+str(new_workout['id'])+".json")
             case "exercise_templates":
                 for new_workout in data["exercise_templates"]:
-                    havesome = [data["page"], data["page_count"]]
+
                     workoutfilename=workouts_folder+"/"+"exercise_"+str(new_workout['id'])+".json"
                     with open(workoutfilename, 'w') as f:
                         json.dump(new_workout, f)
                     print(" - - new exercise:","exercise_"+str(new_workout['id'])+".json")
             case "body_measurements":
                 for new_workout in data["body_measurements"]:
-                    havesome = [data["page"], data["page_count"]]
+
                     workoutfilename=workouts_folder+"/"+"bodymeasure_"+str(new_workout['date'])+".json"
                     with open(workoutfilename, 'w') as f:
                         json.dump(new_workout, f)
@@ -505,6 +530,88 @@ def batch_download(data_request="workouts", page=1):
     else:
         print(" - - error:", r.status_code)
         return r.status_code, False	
+
+#
+# Upload an updated workout
+#
+def put_routine(the_json, routine_id=None):
+	# Make sure user is logged in, have their folder, and auth-token
+    user_data = is_logged_in()
+    if user_data[0] == False:
+        return 403
+    user_folder = user_data[1]
+    auth_token = user_data[2]
+    
+    hevy_headers={"Authorization":"Bearer "+auth_token}
+
+    s = requests.Session()
+
+    #print("trying to submit:", the_json)
+    
+	
+    r = None
+    if routine_id == None:
+        routine_id, put_payload = clean_routine_for_put(the_json, False)
+        r = s.post('https://api.hevyapp.com/v1/routines', json=put_payload, headers=hevy_headers)
+    else:
+        routine_id, put_payload = clean_routine_for_put(the_json, True)
+        r = s.put('https://api.hevyapp.com/v1/routines/'+routine_id, json=put_payload, headers=hevy_headers)
+    print("Upload response:", r.status_code, r.json())
+    return r.status_code
+
+# ANNOYING CAN'T JUST SUBMIT the existing JSON, so this cleans it
+def clean_routine_for_put(raw_data, include_id):
+    # Support passing either {"routine": {...}} or the inner routine dict directly
+    routine = raw_data.get("routine", raw_data)
+    if include_id:
+        routine_id = routine["id"]
+    else:
+        routine_id = None
+
+    cleaned_payload = {
+        "routine": {
+            "title": routine["title"],
+            "notes": routine.get("notes"),
+            "exercises": [
+                {
+                    "exercise_template_id": ex["exercise_template_id"],
+                    "superset_id": ex.get("superset_id"),
+                    "rest_seconds": ex.get("rest_seconds"),
+                    "notes": ex.get("notes"),
+                    "pinned_notes": [
+                        {"content": pn["content"]} 
+                        for pn in ex.get("pinned_notes", [])
+                    ],
+                    "sets": [
+                        {k: v for k, v in s.items() if k != "index"}
+                        for s in ex.get("sets", [])
+                    ],
+                }
+                for ex in routine.get("exercises", [])
+            ],
+        }
+    }
+    if not include_id: # can include folder id with new routines
+        cleaned_payload["routine"]["folder_id"] = routine.get("folder_id")
+    return routine_id, cleaned_payload
+
+# DOES THIS EXIST IN PUBLIC API???
+def delete_routine(routine_id):
+    # Make sure user is logged in, have their folder, and auth-token
+    user_data = is_logged_in()
+    if user_data[0] == False:
+        return 403
+    user_folder = user_data[1]
+    auth_token = user_data[2]
+    
+    hevy_headers={"Authorization":"Bearer "+auth_token}
+
+    s = requests.Session()	
+    r = s.delete('https://api.hevyapp.com/v1/routines/'+routine_id, headers=hevy_headers)
+    return r.status_code, False
+
+
+
 
 if __name__ == "__main__":
     #do_login()

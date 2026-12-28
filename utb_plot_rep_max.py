@@ -26,6 +26,7 @@ def generate_options_rep_max():
 		return 403
 	user_folder = utb_folder + "/user_" + session_data["user-id"]	
 	workouts_folder = user_folder + "/workouts"
+	exercises_folder = user_folder + "/exercises"
 	
 	# Find each workout json file	
 	user_files = []	
@@ -38,12 +39,23 @@ def generate_options_rep_max():
 			user_files.append(userfile)
 	print(len(user_files),"user data files to process")
 	
+	# For public API exercise info is stored separately so need to load that the first time each exercise is touched
+	exercises_loaded = {}
+	
+	
 	exercises_available = {}
 	for user_file in user_files:
 		f = open(workouts_folder+"/"+user_file)
 		workout_data = json.load(f)
 		
 		for set_group in workout_data['exercises']:
+
+			# public API exercise access
+			exercise_id = set_group["exercise_template_id"]
+			if exercise_id not in exercises_loaded.keys():
+				with open(exercises_folder+"/exercise_"+exercise_id+".json", encoding="utf-8") as f: exercises_loaded[exercise_id] = json.load(f)
+			set_group["exercise_type"] = exercises_loaded[exercise_id]["type"]
+
 			if set_group["exercise_type"] == "weight_reps":
 				exercises_available[set_group["title"]] = set_group["exercise_template_id"]
 				
@@ -163,11 +175,16 @@ def generate_plot_rep_max(the_exercise, width, height):
 
 
 	#Create dates for each series x axis
-	x_repmax1 = [dt.datetime.fromtimestamp(d).date() for d in repmax1_dates]
-	x_repmax3 = [dt.datetime.fromtimestamp(d).date() for d in repmax3_dates]
-	x_repmax5 = [dt.datetime.fromtimestamp(d).date() for d in repmax5_dates]
-	x_repmax10 = [dt.datetime.fromtimestamp(d).date() for d in repmax10_dates]
-	x_barchart = [dt.datetime.fromtimestamp(d).date() for d in barchart_dates]
+	#x_repmax1 = [dt.datetime.fromtimestamp(d).date() for d in repmax1_dates]
+	x_repmax1 = [dt.datetime.fromisoformat(d).astimezone().date() for d in repmax1_dates]
+	#x_repmax3 = [dt.datetime.fromtimestamp(d).date() for d in repmax3_dates]
+	x_repmax3 = [dt.datetime.fromisoformat(d).astimezone().date() for d in repmax3_dates]
+	#x_repmax5 = [dt.datetime.fromtimestamp(d).date() for d in repmax5_dates]
+	x_repmax5 = [dt.datetime.fromisoformat(d).astimezone().date() for d in repmax5_dates]
+	#x_repmax10 = [dt.datetime.fromtimestamp(d).date() for d in repmax10_dates]
+	x_repmax10 = [dt.datetime.fromisoformat(d).astimezone().date() for d in repmax10_dates]
+	#x_barchart = [dt.datetime.fromtimestamp(d).date() for d in barchart_dates]
+	x_barchart = [dt.datetime.fromisoformat(d).astimezone().date() for d in barchart_dates]
 
 
 	#Create plot

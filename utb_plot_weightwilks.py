@@ -26,21 +26,38 @@ def generate_options_weightwilks():
 		return 403
 	user_folder = utb_folder + "/user_" + session_data["user-id"]	
 	workouts_folder = user_folder + "/workouts"
+	exercises_folder = user_folder + "/exercises"
 	
 	# Find the body_measurements.json file to get the first date we had a body weight recorded
 	first_date = None
-	if os.path.exists(user_folder +"/body_measurements.json"):
-		with open(user_folder +"/body_measurements.json", 'r') as file:
-			body_data = json.load(file)
-			
-			for datum in body_data["data"]:
-				if "weight_kg" in datum.keys() and "date" in datum.keys():
+
+#	if os.path.exists(user_folder +"/body_measurements.json"):
+#		with open(user_folder +"/body_measurements.json", 'r') as file:
+#			body_data = json.load(file)
+#			
+#			for datum in body_data["data"]:
+#				if "weight_kg" in datum.keys() and "date" in datum.keys():
+#					if not first_date:
+#						first_date = datum["date"]
+#					elif datum["date"] < first_date:
+#						first_date = datum["date"]
+#	else:
+#		return
+#	if first_date:
+#		print("found first date with bodyweight:", first_date)
+#	else:
+#		return
+	# Public API Bodyweight Data:
+	for bodymeasurefile in sorted(os.listdir(user_folder+"/body_measurements"), reverse=True):
+		match_body_file = re.search('bodymeasure'+'_(....-..-..).json',bodymeasurefile)
+		if match_body_file:
+			with open(user_folder+"/body_measurements/"+bodymeasurefile, 'r') as file:
+				raw_data = json.load(file)
+				if "weight_kg" in raw_data.keys():
 					if not first_date:
-						first_date = datum["date"]
-					elif datum["date"] < first_date:
-						first_date = datum["date"]
-	else:
-		return
+						first_date = raw_data["date"]
+					elif raw_data["date"] < first_date:
+						first_date = raw_data["date"]
 	if first_date:
 		print("found first date with bodyweight:", first_date)
 	else:
@@ -61,12 +78,23 @@ def generate_options_weightwilks():
 				user_files.append(userfile)
 	print(len(user_files),"user data files to process,", len(discarded),"discarded")
 	
+	# For public API exercise info is stored separately so need to load that the first time each exercise is touched
+	exercises_loaded = {}
+	
+	
 	exercises_available = {}
 	for user_file in user_files:
 		f = open(workouts_folder+"/"+user_file)
 		workout_data = json.load(f)
 		
 		for set_group in workout_data['exercises']:
+
+			# public API exercise access
+			exercise_id = set_group["exercise_template_id"]
+			if exercise_id not in exercises_loaded.keys():
+				with open(exercises_folder+"/exercise_"+exercise_id+".json", encoding="utf-8") as f: exercises_loaded[exercise_id] = json.load(f)
+			set_group["exercise_type"] = exercises_loaded[exercise_id]["type"]
+
 			if set_group["exercise_type"] == "weight_reps":
 				exercises_available[set_group["title"]] = set_group["exercise_template_id"]
 				
@@ -106,25 +134,41 @@ def generate_plot_weightwilks(the_exercise, width, height):
 	# Find the body_measurements.json file to get the first date we had a body weight recorded
 	first_date = None
 	bodyweight = {}
-	if os.path.exists(user_folder +"/body_measurements.json"):
-		with open(user_folder +"/body_measurements.json", 'r') as file:
-			body_data = json.load(file)
-			
-			for datum in body_data["data"]:
-				if "weight_kg" in datum.keys() and "date" in datum.keys():
+
+#	if os.path.exists(user_folder +"/body_measurements.json"):
+#		with open(user_folder +"/body_measurements.json", 'r') as file:
+#			body_data = json.load(file)
+#			
+#			for datum in body_data["data"]:
+#				if "weight_kg" in datum.keys() and "date" in datum.keys():
+#					if not first_date:
+#						first_date = datum["date"]
+#					elif datum["date"] < first_date:
+#						first_date = datum["date"]
+#					bodyweight[datum["date"]] = datum["weight_kg"]
+#					#print(datum["date"],datum["weight_kg"])
+#	else:
+#		return
+#	if first_date:
+#		print("found first date with bodyweight:", first_date)
+#	else:
+#		return
+	# Public API Bodyweight Data:
+	for bodymeasurefile in sorted(os.listdir(user_folder+"/body_measurements"), reverse=True):
+		match_body_file = re.search('bodymeasure'+'_(....-..-..).json',bodymeasurefile)
+		if match_body_file:
+			with open(user_folder+"/body_measurements/"+bodymeasurefile, 'r') as file:
+				raw_data = json.load(file)
+				if "weight_kg" in raw_data.keys():
 					if not first_date:
-						first_date = datum["date"]
-					elif datum["date"] < first_date:
-						first_date = datum["date"]
-					bodyweight[datum["date"]] = datum["weight_kg"]
-					#print(datum["date"],datum["weight_kg"])
-	else:
-		return
+						first_date = raw_data["date"]
+					elif raw_data["date"] < first_date:
+						first_date = raw_data["date"]
+					bodyweight[raw_data["date"]] = raw_data["weight_kg"]
 	if first_date:
 		print("found first date with bodyweight:", first_date)
 	else:
-		return
-	
+		return	
 	
 
 	# Find each workout json file, discard those created before the first bodyweight measurement.
@@ -154,7 +198,9 @@ def generate_plot_weightwilks(the_exercise, width, height):
 		
 		#parent_data = {}
 		workout_date = workout_data['start_time']
-		workout_date = str(dt.datetime.fromtimestamp(workout_date).date())
+		#workout_date = str(dt.datetime.fromtimestamp(workout_date).date())
+		workout_date = str(dt.datetime.fromisoformat(workout_date).astimezone().date())
+
 		#print(workout_date, dt.datetime.fromtimestamp(workout_date).date())
 		
 		relevant_set_groups = []

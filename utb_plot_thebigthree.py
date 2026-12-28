@@ -263,12 +263,18 @@ def generate_plot_big3(the_option, width, height):
 
 
 	#Create dates for each series x axis
-	x_benchmax = [dt.datetime.fromtimestamp(d).date() for d in benchmax_dates]
-	x_squatmax = [dt.datetime.fromtimestamp(d).date() for d in squatmax_dates]
-	x_deadmax = [dt.datetime.fromtimestamp(d).date() for d in deadmax_dates]
-	x_combo = [dt.datetime.fromtimestamp(d).date() for d in combo_dates]
-	x_brzycki = [dt.datetime.fromtimestamp(d).date() for d in combo_brzycki_dates]
-	x_epley = [dt.datetime.fromtimestamp(d).date() for d in combo_epley_dates]
+	#x_benchmax = [dt.datetime.fromtimestamp(d).date() for d in benchmax_dates]
+	x_benchmax = [dt.datetime.fromisoformat(d).astimezone().date() for d in benchmax_dates]
+	#x_squatmax = [dt.datetime.fromtimestamp(d).date() for d in squatmax_dates]
+	x_squatmax = [dt.datetime.fromisoformat(d).astimezone().date() for d in squatmax_dates]
+	#x_deadmax = [dt.datetime.fromtimestamp(d).date() for d in deadmax_dates]
+	x_deadmax = [dt.datetime.fromisoformat(d).astimezone().date() for d in deadmax_dates]
+	#x_combo = [dt.datetime.fromtimestamp(d).date() for d in combo_dates]
+	x_combo = [dt.datetime.fromisoformat(d).astimezone().date() for d in combo_dates]
+	#x_brzycki = [dt.datetime.fromtimestamp(d).date() for d in combo_brzycki_dates]
+	x_brzycki = [dt.datetime.fromisoformat(d).astimezone().date() for d in combo_brzycki_dates]
+	#x_epley = [dt.datetime.fromtimestamp(d).date() for d in combo_epley_dates]
+	x_epley = [dt.datetime.fromisoformat(d).astimezone().date() for d in combo_epley_dates]
 	
 	#x_repmax3 = [dt.datetime.fromtimestamp(d).date() for d in repmax3_dates]
 
